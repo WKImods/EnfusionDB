@@ -1,0 +1,14 @@
+GameProject {
+ ID "EnfusionDBExport"
+ GUID "7DFB86E8D718093F"
+ TITLE "EnfusionDB Export"
+ Dependencies {
+  "58D0FB3206B6F859"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+  GameProjectConfig HEADLESS {
+  }
+ }
+}

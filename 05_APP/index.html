@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Enfusion Vanilla Database</title>
+<style>
+:root{
+ --bg:#0f1216; --panel:#171c22; --panel2:#1e252d; --line:#2a333d; --fg:#dfe6ee;
+ --mut:#8a97a6; --acc:#5db0ff; --acc2:#7ee0a0; --warn:#ffcf6b; --chip:#232c35; --code:#0b0e12; --sel:#22303f;
+}
+:root[data-theme="darkpro"]{
+ --bg:#070a10; --panel:#0e131c; --panel2:#141c27; --line:#212c3b; --fg:#e7eef6;
+ --mut:#8494a8; --acc:#4c9dff; --acc2:#57d98a; --warn:#f5c14e; --chip:#172232; --code:#05070b; --sel:#152234;
+}
+:root[data-theme="light"]{
+ --bg:#eef1f6; --panel:#ffffff; --panel2:#f4f7fb; --line:#dbe2ea; --fg:#1b2431;
+ --mut:#5c6a7c; --acc:#2f7bd6; --acc2:#1f9d57; --warn:#b9790a; --chip:#eef2f7; --code:#f5f7fb; --sel:#e4eefb;
+}
+*{box-sizing:border-box}
+body{margin:0;font:13.5px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;overflow:hidden}
+a{color:var(--acc);cursor:pointer;text-decoration:none} a:hover{text-decoration:underline}
+.mono{font-family:"Cascadia Code",Consolas,monospace}
+.dim{color:var(--mut)}
+/* header */
+header{display:flex;align-items:center;gap:14px;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line);height:52px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;white-space:nowrap}
+.brand .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;color:#06121e;font-weight:800}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:10.5px;letter-spacing:.3px}
+#search{flex:1;max-width:620px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font-size:13.5px}
+#search:focus{outline:none;border-color:var(--acc)}
+.btn{background:var(--chip);border:1px solid var(--line);color:var(--fg);padding:6px 11px;border-radius:8px;cursor:pointer;font-size:12px}
+.btn:hover{border-color:var(--acc)} .btn.pri{background:var(--acc);color:#06121e;border-color:var(--acc);font-weight:600}
+select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px}
+/* layout */
+.app{display:grid;grid-template-columns:240px 1fr 320px;height:calc(100vh - 52px)}
+aside{overflow:auto;background:var(--panel);padding:12px 10px}
+aside.left{border-right:1px solid var(--line)} aside.right{border-left:1px solid var(--line)}
+main{overflow:auto;padding:18px 22px}
+.sec{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);margin:14px 6px 6px}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:13px}
+.nav:hover{background:var(--panel2)} .nav.on{background:var(--sel);color:var(--fg)} .nav.on{box-shadow:inset 2px 0 0 var(--acc)}
+.nav .ic{width:18px;text-align:center} .nav .n{margin-left:auto;color:var(--mut);font-size:11px}
+.status{margin-top:16px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}
+.status .dot{color:var(--acc2)}
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-bottom:14px}
+.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} .grid2>*{margin:0}
+@media(max-width:1500px){.app{grid-template-columns:210px 1fr 300px}}
+/* detail header */
+.dhead{display:flex;gap:16px;align-items:flex-start;margin-bottom:6px}
+.thumb{width:120px;height:78px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:30px;flex:none;overflow:hidden}
+.pvisual{position:relative;min-height:180px;padding:18px;border:1px solid var(--line);border-radius:10px;background:radial-gradient(circle at 50% 0,var(--sel),transparent 58%),var(--code);overflow:hidden}
+.pvisual:before{content:"";position:absolute;inset:0;opacity:.22;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.pnode{position:relative;border:1px solid var(--acc);border-radius:9px;background:var(--panel);padding:10px 12px;text-align:center}
+.pnode.root{max-width:300px;margin:0 auto 18px;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent)}
+.pnode .pt{font-weight:700}.pnode .ps{font-size:10.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbranches{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.pbranches:before{content:"";position:absolute;top:-10px;left:50%;height:10px;border-left:1px solid var(--acc)}
+.pbranch{border-color:var(--line);text-align:left;padding:7px 9px;font-size:11px}
+.pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.pstat{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);text-align:center}
+.pstat b{display:block;font-size:17px}.pstat span{font-size:10px;color:var(--mut);text-transform:uppercase}
+.sourcebar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.sourcecode{max-height:440px;white-space:pre;tab-size:2}
+/* ScriptViewer */
+.srcnotice{font-size:11px;color:var(--mut);border-left:3px solid var(--warn);background:var(--panel2);padding:6px 10px;border-radius:6px;margin-bottom:9px}
+.srcmeta{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-bottom:8px}.srcmeta b{color:var(--fg)}
+.srcscroll{max-height:640px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--code)}
+.srcview{display:flex;min-width:max-content;font:12.5px/1.55 "Cascadia Code",Consolas,monospace}
+.gutter{position:sticky;left:0;z-index:1;text-align:right;padding:10px 8px;color:var(--mut);background:var(--code);border-right:1px solid var(--line);user-select:none;white-space:pre;opacity:.8}
+.srccode{padding:10px 14px;white-space:pre;tab-size:4;color:var(--fg)}
+.c-kw{color:var(--acc)}.c-type{color:var(--acc2)}.c-str{color:#e6a86b}.c-com{color:var(--mut);font-style:italic}
+.c-num{color:#d68bff}.c-guid{color:#57d98a}
+:root[data-theme="light"] .c-str{color:#b3600a}:root[data-theme="light"] .c-num{color:#8a2be2}
+.rtype{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rtype span{font-size:10.5px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--chip)}
+.bmstage{position:relative;height:560px;border:1px solid var(--line);border-radius:10px;background:radial-gradient(circle at 50% 35%,#182434 0,var(--code) 68%);overflow:hidden}
+.bmstage canvas{width:100%;height:100%;display:block;cursor:grab}.bmstage canvas:active{cursor:grabbing}
+.bmtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+.bmtools label{display:flex;align-items:center;gap:4px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font-size:11px}
+.bmlegend{position:absolute;left:10px;bottom:10px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:color-mix(in srgb,var(--panel) 88%,transparent);font-size:10px;pointer-events:none}
+.bmselected{position:absolute;right:10px;top:10px;width:min(300px,38%);padding:9px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel) 92%,transparent);font-size:11px}
+.dtitle{font-size:22px;font-weight:700;display:flex;align-items:center;gap:9px}
+.tag{font-size:10px;padding:2px 7px;border-radius:5px;background:var(--chip);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.tag.prefab{color:var(--acc2)} .tag.class{color:var(--acc)} .tag.component{color:var(--warn)} .tag.file{color:var(--mut)}
+.crumb{font-size:12px;color:var(--mut);margin-bottom:10px} .crumb a{color:var(--acc)}
+.fav{cursor:pointer;font-size:18px;color:var(--warn)}
+/* info strip */
+.info{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 4px;font-size:12px}
+.info .k{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px} .info b{font-weight:600}
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 16px;flex-wrap:wrap}
+.tab{padding:8px 13px;cursor:pointer;border-bottom:2px solid transparent;color:var(--mut);font-size:13px}
+.tab.on{color:var(--fg);border-color:var(--acc)} .tab .n{opacity:.7;font-size:11px}
+/* rows / lists */
+.kv{display:grid;grid-template-columns:130px 1fr;gap:5px 12px} .kv .k{color:var(--mut)}
+.row{display:flex;gap:9px;align-items:center;padding:6px 7px;border-radius:6px;cursor:pointer}
+.row:hover{background:var(--panel2)}
+.lst a{display:block;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lst div{padding:2px 0}.lst div a{display:inline}
+.chain{display:flex;flex-direction:column;gap:5px}
+.chain .node{padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);cursor:pointer;font-size:12.5px}
+.chain .node:hover{border-color:var(--acc)} .chain .ind{color:var(--mut)}
+table.ov{width:100%;border-collapse:collapse;font-size:12px} table.ov td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.ov td.p{color:var(--mut)}
+.reslist>div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.imp{font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);white-space:nowrap}
+.imp.crit{color:#ff8a80} .imp.vimp{color:#ffb26b} .imp.imp{color:#ffd86b} .imp.freq{color:#7ee0a0}
+.imp.use{color:#6bd0d0} .imp.basic{color:#9aa7b4} .imp.rare{color:#69737d} .imp.exp{color:#c08bff}
+.pill{display:inline-block;margin:3px 4px 0 0;padding:3px 9px;border-radius:16px;background:var(--chip);border:1px solid var(--line);font-size:11.5px}
+/* right panel widgets */
+.feat{display:flex;gap:9px;align-items:center;padding:5px 0;font-size:12.5px} .feat .ic{color:var(--acc)}
+.mrow{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.mrow b{font-weight:600}
+.stars{color:var(--warn);letter-spacing:2px}
+.bcard{background:linear-gradient(135deg,var(--sel),var(--panel2));border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:14px}
+textarea{width:100%;min-height:70px;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px inherit;resize:vertical}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:9px;padding:12px;overflow:auto;font:12.5px "Cascadia Code",Consolas,monospace;white-space:pre}
+.empty{color:var(--mut);text-align:center;margin-top:60px}
+.confbar{height:12px;border-radius:7px;background:var(--panel2);overflow:hidden;border:1px solid var(--line);margin:6px 0}
+.confbar>i{display:block;height:100%;background:linear-gradient(90deg,#ff8a80,#ffd86b,#7ee0a0)}
+.note{padding:7px 10px;border-radius:7px;margin:5px 0;border-left:3px solid var(--line);background:var(--panel2);font-size:12.5px}
+.note.vanilla{border-color:#7ee0a0} .note.inferred{border-color:#ffd86b} .note.manual{border-color:#ff8a80}
+.ex{display:inline-block;margin:3px 5px 0 0;padding:4px 9px;border-radius:16px;background:var(--chip);border:1px solid var(--line);cursor:pointer;font-size:12px}
+.bform{display:flex;flex-direction:column;gap:10px;max-width:720px}
+.bform input{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">E</div><div>ENFUSION DATABASE<small>Arma Reforger · Vanilla</small></div></div>
+ <input id="search" placeholder="Search everything…   (Ctrl K)" autocomplete="off"/>
+ <button class="btn" id="builderBtn">🔧 Builder</button>
+ <button class="btn" id="updateBtn">↻ Update Gamefiles</button>
+ <select id="theme" title="UI theme">
+  <option value="">Classic Dark</option><option value="darkpro">Dark Professional</option><option value="light">Light Minimal</option>
+ </select>
+ <button class="btn" id="lang">DE</button>
+</header>
+<div class="app">
+ <aside class="left" id="side"></aside>
+ <main id="main"></main>
+ <aside class="right" id="rpanel"></aside>
+</div>
+<script>
+const T={
+ en:{dashboard:"Dashboard",browse:"Browse",project:"Project",fav:"Favorites",recent:"Recent",notes:"My Notes",
+  status:"Database Status",indexed:"Indexed",items:"items",version:"Version",own:"Declared here",ownUses:"Declared directly",inherited:"inherited",inheritedFrom:"Inherited from",inChild:"On an entity inside the prefab",disabled:"switched off",inBase:"comes with the base",toAdd:"to add",overview:"Overview",components:"Components",
+  scripts:"Scripts",resources:"Resources",hierarchy:"Hierarchy",references:"References",tabNotes:"Notes",
+  description:"Description",details:"Details",classHier:"Class Hierarchy",scriptOv:"Script Overview",refRes:"Referenced Resources",
+  childObj:"Child prefabs",refBy:"Referenced by",depends:"Depends on",usedBy:"Used by prefabs",subclasses:"Subclasses",
+  path:"Path",size:"File Size",addon:"Addon",deps:"Dependencies",refs:"References",guid:"GUID",type:"Type",category:"Category",
+  baseClass:"Base class",parent:"Parent",importance:"Importance",complexity:"Complexity",mpSafe:"Multiplayer Safe",yes:"Yes",no:"No",
+  keyFeat:"Key Features",preview:"Prefab Preview",previewTab:"Preview",structure:"Structure",source:"Source",tags:"Tags",rating:"Usage Rating",moddingInfo:"Modding Info",usage:"Usage",
+  perf:"Performance Impact",lang:"Language Support",model:"Model",
+  bTitle:"Prefab Builder",bOpen:"Open Builder",bCardDesc:"Create new prefabs using intelligent vanilla templates.",
+  addNote:"Add a note…",noResults:"No results.",welcome:"Search or pick a category to explore the vanilla Enfusion database.",
+  bWhat:"What do you want to build?",bClass:"Internal class name (optional)",bGen:"Generate template",bExamples:"Examples",
+  bClosest:"Closest vanilla base (inherit this)",bReq:"Required components",bOpt:"Optional components",bRes:"Referenced resources (placeholders)",
+  bBreak:"Vanilla / Inferred / Manual",bSkel:"Compile-ready skeleton (.et)",bCopy:"Copy",bNaming:"Suggested naming & folders",
+  files:"Files",
+  sourceFull:"Full Source",viewSource:"View source",loadingSrc:"Loading vanilla source…",copied:"Copied",
+  copyright:"© Bohemia Interactive — Vanilla Arma Reforger source, shown locally for personal, non-commercial modding reference (like the Workbench Script Editor, the intended reader). Do not redistribute or host it.",
+  codeViewer:"Code Viewer",cvDesc:"Read any vanilla EnforceScript class or config file — read-only, offline, exactly as the official Workbench Script Editor shows it.",
+  cvInput:"Class name (SCR_…) or file path (scripts/…, .conf, .et)",cvGo:"Open",
+  experimental:"Experimental",expDesc:"Content that comes from the Experimental branch of Arma Reforger (Experimental Launcher / Workbench). Unstable and subject to change — not for production mods.",
+  expNone:"No experimental data indexed yet.",expNew:"New vs stable",expChanged:"Changed vs stable",expGuide:"How to add experimental data",
+  guide:"Guide",help:"Help & Guide",wip:"WIP / Status",docs:"Handbook",
+  legal:"Legal / Terms",allowedH:"Allowed",prohibitedH:"Prohibited",sourcesH:"Official sources",keyRules:"Key rules",
+  disclaimerShort:"Local · non-commercial · no redistribution — not affiliated with Bohemia Interactive"},
+ de:{dashboard:"Dashboard",browse:"Durchsuchen",project:"Projekt",fav:"Favoriten",recent:"Zuletzt",notes:"Meine Notizen",
+  status:"Datenbank-Status",indexed:"Indexiert",items:"Einträge",version:"Version",own:"Hier angegeben",ownUses:"Direkt angegeben",inherited:"geerbt",inheritedFrom:"Geerbt von",inChild:"An einem Entity im Prefab",disabled:"abgeschaltet",inBase:"bringt die Basis mit",toAdd:"hinzufügen",overview:"Übersicht",components:"Komponenten",
+  scripts:"Skripte",resources:"Ressourcen",hierarchy:"Hierarchie",references:"Referenzen",tabNotes:"Notizen",
+  description:"Beschreibung",details:"Details",classHier:"Klassenhierarchie",scriptOv:"Skript-Übersicht",refRes:"Referenzierte Ressourcen",
+  childObj:"Abgeleitete Prefabs",refBy:"Referenziert von",depends:"Hängt ab von",usedBy:"Verwendet von Prefabs",subclasses:"Unterklassen",
+  path:"Pfad",size:"Dateigröße",addon:"Addon",deps:"Abhängigkeiten",refs:"Referenzen",guid:"GUID",type:"Typ",category:"Kategorie",
+  baseClass:"Basisklasse",parent:"Elternklasse",importance:"Wichtigkeit",complexity:"Komplexität",mpSafe:"Multiplayer-sicher",yes:"Ja",no:"Nein",
+  keyFeat:"Hauptfunktionen",preview:"Prefab-Vorschau",previewTab:"Vorschau",structure:"Struktur",source:"Quelltext",tags:"Tags",rating:"Nutzungs-Rating",moddingInfo:"Modding-Info",usage:"Nutzung",
+  perf:"Performance-Einfluss",lang:"Sprachen",model:"Modell",
+  bTitle:"Prefab Builder",bOpen:"Builder öffnen",bCardDesc:"Erzeuge neue Prefabs aus intelligenten Vanilla-Vorlagen.",
+  addNote:"Notiz hinzufügen…",noResults:"Keine Treffer.",welcome:"Suche oder wähle eine Kategorie, um die Vanilla-Enfusion-Datenbank zu erkunden.",
+  bWhat:"Was möchtest du bauen?",bClass:"Interner Klassenname (optional)",bGen:"Vorlage generieren",bExamples:"Beispiele",
+  bClosest:"Nächste Vanilla-Basis (davon erben)",bReq:"Erforderliche Komponenten",bOpt:"Optionale Komponenten",bRes:"Referenzierte Ressourcen (Platzhalter)",
+  bBreak:"Vanilla / Abgeleitet / Manuell",bSkel:"Kompilierbares Skelett (.et)",bCopy:"Kopieren",bNaming:"Namens- & Ordnervorschlag",
+  files:"Dateien",
+  sourceFull:"Vollständiger Quelltext",viewSource:"Quelltext anzeigen",loadingSrc:"Vanilla-Quelltext wird geladen…",copied:"Kopiert",
+  copyright:"© Bohemia Interactive — Vanilla-Arma-Reforger-Quelltext, lokal zur persönlichen, nicht-kommerziellen Modding-Referenz angezeigt (wie der Workbench Script Editor, das vorgesehene Werkzeug). Nicht weitergeben oder hosten.",
+  codeViewer:"Code-Viewer",cvDesc:"Beliebige Vanilla-EnforceScript-Klasse oder Config-Datei lesen — read-only, offline, genau wie im offiziellen Workbench Script Editor.",
+  cvInput:"Klassenname (SCR_…) oder Dateipfad (scripts/…, .conf, .et)",cvGo:"Öffnen",
+  experimental:"Experimental",expDesc:"Inhalte aus dem Experimental-Zweig von Arma Reforger (Experimental Launcher / Workbench). Instabil und Änderungen unterworfen — nicht für Produktiv-Mods.",
+  expNone:"Noch keine Experimental-Daten indiziert.",expNew:"Neu ggü. Stable",expChanged:"Geändert ggü. Stable",expGuide:"Experimental-Daten hinzufügen",
+  guide:"Anleitung",help:"Hilfe & Anleitung",wip:"WIP / Status",docs:"Handbuch",
+  legal:"Recht / Nutzung",allowedH:"Erlaubt",prohibitedH:"Nicht erlaubt",sourcesH:"Offizielle Quellen",keyRules:"Kernregeln",
+  disclaimerShort:"Lokal · nicht-kommerziell · keine Weitergabe — nicht mit Bohemia Interactive verbunden"}
+};
+let lang=localStorage.getItem("lang")||"en";
+function t(k){return (T[lang][k]||k)}
+function applyTheme(n){if(n)document.documentElement.setAttribute("data-theme",n);else document.documentElement.removeAttribute("data-theme");localStorage.setItem("theme",n||"")}
+applyTheme(localStorage.getItem("theme")||"");
+const $=s=>document.querySelector(s);
+const api=(p,q)=>fetch("/api"+p+"?"+new URLSearchParams(q)).then(r=>r.json());
+function esc(s){return (s==null?"":""+s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function base(p){return (p||"").split("/").pop()}
+function fmtSize(n){if(!n)return"—";if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(1)+" MB"}
+const IMPC={"Critical":"crit","Very Important":"vimp","Important":"imp","Frequently Used":"freq","Useful":"use","Basic":"basic","Rarely Used":"rare","Experimental":"exp"};
+const IMPS={"Critical":5,"Very Important":4.5,"Important":4,"Frequently Used":3.5,"Useful":3,"Basic":2.5,"Rarely Used":2,"Experimental":2};
+function impBadge(i){return i?`<span class="imp ${IMPC[i]||'basic'}">${esc(i)}</span>`:""}
+function stars(imp){const v=IMPS[imp]||0;let s="";for(let i=1;i<=5;i++)s+=i<=v?"★":(i-0.5===v?"⯨":"☆");return `<span class="stars">${s}</span>`}
+const store={get fav(){return JSON.parse(localStorage.getItem("fav")||"[]")},set fav(v){localStorage.setItem("fav",JSON.stringify(v))},
+ get recent(){return JSON.parse(localStorage.getItem("recent")||"[]")},set recent(v){localStorage.setItem("recent",JSON.stringify(v.slice(0,30)))},
+ note:k=>localStorage.getItem("note:"+k)||"",setNote:(k,v)=>localStorage.setItem("note:"+k,v)};
+
+const CATS=[
+ {id:'prefabs',label:'Prefabs',icon:'📦',path:'Prefabs/'},{id:'components',label:'Components',icon:'⚙️',q:'Component'},
+ {id:'scripts',label:'Scripts',icon:'📜',path:'scripts/'},{id:'resources',label:'Resources',icon:'🎨',path:'Assets/'},
+ {id:'world',label:'World',icon:'🌍',path:'worlds/'},{id:'vehicles',label:'Vehicles',icon:'🚗',path:'Prefabs/Vehicles/'},
+ {id:'weapons',label:'Weapons',icon:'🔫',path:'Prefabs/Weapons/'},{id:'characters',label:'Characters',icon:'🧍',path:'Prefabs/Characters/'},
+ {id:'ui',label:'UI',icon:'🖥️',path:'UI/'},{id:'audio',label:'Audio',icon:'🔊',path:'Sounds/'},
+ {id:'effects',label:'Effects',icon:'✨',path:'Particles/'},{id:'ai',label:'AI',icon:'🤖',path:'Prefabs/AI/'},
+ {id:'gameplay',label:'Gameplay',icon:'🎮',path:'Prefabs/Systems/'},{id:'networking',label:'Networking',icon:'📡',q:'Rpl'},
+];
+const FEATURES=["Advanced Search & Filters","Complete Class Hierarchy","Dependency Visualization","Code & Script Viewer",
+ "Resource Browser","Prefab Builder Integration","Multi-Language Support","Notes & Bookmarks","Export & Documentation"];
+
+let STATS={},activeCat=null;
+// ---------- sidebar ----------
+function renderSide(){
+ const s=$("#side");
+ let h=`<div class="nav ${curView==='dashboard'?'on':''}" data-act="dash"><span class="ic">🏠</span>${t("dashboard")}</div>
+  <div class="sec">${t("browse")}</div>`;
+ h+=CATS.map(c=>`<div class="nav ${activeCat===c.id?'on':''}" data-cat="${c.id}"><span class="ic">${c.icon}</span>${c.label}</div>`).join("");
+ h+=`<div class="sec">${lang==='de'?'Werkzeuge':'Tools'}</div>`;
+ h+=MODULES.filter(m=>m.id!=='experimental').map(m=>`<div class="nav ${curView==='module'&&curModule===m.id?'on':''}" data-mod="${m.id}"><span class="ic">${m.icon}</span>${m.title[lang]}</div>`).join("");
+ const expM=MOD('experimental');
+ h+=`<div class="sec" style="color:var(--warn)">Experimental 🧪</div>
+  <div class="nav ${curView==='module'&&curModule==='experimental'?'on':''}" data-mod="experimental" title="${esc(t('expDesc'))}"><span class="ic">${expM.icon}</span>${expM.title[lang]}</div>`;
+ h+=`<div class="sec">${t("help")}</div>
+  <div class="nav ${curView==='guide'?'on':''}" data-act="guide"><span class="ic">❔</span>${t("guide")}</div>
+  <div class="nav ${curView==='docs'?'on':''}" data-act="docs"><span class="ic">📖</span>${t("docs")}</div>
+  <div class="nav ${curView==='wip'?'on':''}" data-act="wip"><span class="ic">🚧</span>${t("wip")}</div>
+  <div class="nav ${curView==='legal'?'on':''}" data-act="legal"><span class="ic">⚖️</span>${t("legal")}</div>`;
+ h+=`<div class="sec">${t("project")}</div>
+  <div class="nav" data-act="fav"><span class="ic">⭐</span>${t("fav")}<span class="n">${store.fav.length}</span></div>
+  <div class="nav" data-act="recent"><span class="ic">🕘</span>${t("recent")}<span class="n">${store.recent.length}</span></div>`;
+ h+=`<div class="status"><b>${t("status")}</b><br><span class="dot">●</span> ${t("indexed")} · ${(STATS.files||0).toLocaleString()} ${t("items")}<br><span class="dim">Arma Reforger ${esc(STATS.game_version||'?')}</span></div>`;
+ h+=`<div class="status" style="margin-top:8px;border-color:var(--warn);cursor:pointer" data-act="legal" title="${esc(t('legal'))}"><span style="color:var(--warn)">⚖️</span> <span class="dim">${t("disclaimerShort")}</span></div>`;
+ s.innerHTML=h;
+ s.querySelectorAll("[data-cat]").forEach(e=>e.onclick=()=>{const c=CATS.find(x=>x.id===e.dataset.cat);activeCat=c.id;
+  if(c.path)showBrowse(c.path);else showSearch(c.q);});
+ s.querySelectorAll("[data-mod]").forEach(e=>e.onclick=()=>openModule(e.dataset.mod));
+ s.querySelectorAll("[data-act]").forEach(e=>e.onclick=()=>{activeCat=null;const a=e.dataset.act;
+  if(a==='dash')showDashboard();else if(a==='guide')renderGuide();else if(a==='docs')renderDocs();else if(a==='wip')renderWip();else if(a==='legal')renderLegal();else showList(a==='fav'?store.fav:store.recent, a==='fav'?t("fav"):t("recent"));});
+}
+// ---------- right panel ----------
+function rpDefault(){
+ $("#rpanel").innerHTML=`<div class="card"><h3>${t("keyFeat")}</h3>${FEATURES.map(f=>`<div class="feat"><span class="ic">◆</span>${f}</div>`).join("")}</div>`+builderCard();
+}
+function builderCard(){return `<div class="bcard"><b>🔧 ${t("bTitle")}</b><div class="dim" style="margin:6px 0 10px">${t("bCardDesc")}</div><button class="btn pri" onclick="openBuilder()">${t("bOpen")}</button></div>`}
+
+// ---------- dashboard ----------
+function showDashboard(){curView='dashboard';activeCat=null;renderSide();
+ $("#main").innerHTML=`<div class="card"><div class="dtitle">Enfusion Vanilla Database</div>
+  <div class="dim" style="margin-top:6px">${t("welcome")}</div></div>
+  <div class="grid2">
+   <div class="card"><h3>${t("indexed")}</h3><div style="font-size:26px;font-weight:700">${(STATS.files||0).toLocaleString()}</div><div class="dim">${t("items")}</div></div>
+   <div class="card"><h3>Prefabs</h3><div style="font-size:26px;font-weight:700">${(STATS.prefabs||0).toLocaleString()}</div><div class="dim">${(STATS.classes||0).toLocaleString()} classes · ${(STATS.components||0).toLocaleString()} components</div></div>
+  </div>
+  <div class="card"><h3>${t("browse")}</h3><div id="dashcats">${CATS.map(c=>`<span class="pill" style="cursor:pointer" data-cat="${c.id}">${c.icon} ${c.label}</span>`).join("")}</div></div>`;
+ $("#dashcats").querySelectorAll("[data-cat]").forEach(e=>e.onclick=()=>{const c=CATS.find(x=>x.id===e.dataset.cat);activeCat=c.id;if(c.path)showBrowse(c.path);else showSearch(c.q);});
+ rpDefault();
+}
+// ---------- browse ----------
+async function showBrowse(path){curView='browse';const d=await api("/tree",{path});
+ const segs=(d.prefix||"").replace(/\/$/,"").split("/").filter(Boolean);
+ const crumb=`<a data-b="">root</a>`+segs.map((s,i)=>` / <a data-b="${esc(segs.slice(0,i+1).join('/'))}">${esc(s)}</a>`).join("");
+ let h=`<div class="crumb">${crumb}</div><div class="card">`;
+ h+=d.dirs.map(x=>`<div class="row" data-b="${esc(x.path)}"><span class="ic">📁</span><span>${esc(x.seg)}</span><span class="dim" style="margin-left:auto">${x.n}</span></div>`).join("");
+ h+=d.files.map(f=>{const isP=f.ext===".et";return `<div class="row" data-open="${isP?'prefab':(f.ext==='.c'?'file':'file')}|${esc(f.path)}"><span class="ic">${isP?'📦':f.ext==='.c'?'📜':'📄'}</span><span class="mono" style="font-size:12px">${esc(base(f.path))}</span></div>`;}).join("");
+ h+=`</div>`; $("#main").innerHTML=h; renderSide();
+ $("#main").querySelectorAll("[data-b]").forEach(e=>e.onclick=()=>showBrowse(e.dataset.b));
+ $("#main").querySelectorAll("[data-open]").forEach(e=>e.onclick=()=>{const[t2,i2]=e.dataset.open.split("|");openDetail(t2,i2);});
+ rpDefault();
+}
+// ---------- search ----------
+let tmr;
+function onSearch(q){clearTimeout(tmr);if(!q){showDashboard();return;}tmr=setTimeout(()=>showSearch(q),160);}
+async function showSearch(q){curView='search';activeCat=null;
+ if(/^\{?[0-9A-Fa-f]{16}\}?$/.test(q)){const r=await api("/guid",{g:q});if(r.path)return openDetail(r.path.toLowerCase().endsWith(".et")?"prefab":"file",r.path);}
+ const d=await api("/search",{q});const g=[];
+ const add=(key,items,render)=>{if(items.length)g.push(`<div class="card"><h3>${t(key)} (${items.length})</h3>${items.map(render).join("")}</div>`);};
+ add("prefabs",d.prefabs,p=>rrow("prefab",p.path,base(p.path),p.entity_class,p.importance));
+ add("components",d.components,c=>rrow("component",c.comp,c.comp,c.uses+"×",c.importance));
+ add("scripts",d.classes,c=>rrow("class",c.name,c.name,c.parent?("→ "+c.parent):"",c.importance));
+ add("files",d.files,f=>rrow("file",f.path,base(f.path),f.ext,""));
+ $("#main").innerHTML=g.length?g.join(""):`<div class="empty">${t("noResults")}</div>`;
+ $("#main").querySelectorAll("[data-open]").forEach(e=>e.onclick=()=>{const[a,b2]=e.dataset.open.split("|");openDetail(a,b2);});
+ renderSide();rpDefault();
+}
+function rrow(type,id,label,meta,imp){return `<div class="row" data-open="${type}|${esc(id)}"><span class="tag ${type}">${type}</span><span class="mono" style="font-size:12.5px">${esc(label)}</span>${impBadge(imp)}<span class="dim" style="margin-left:auto">${esc(meta||"")}</span></div>`}
+function showList(list,title){curView='list';$("#main").innerHTML=`<div class="card"><h3>${esc(title)} (${list.length})</h3>`+
+ (list.length?list.map(x=>rrow(x.type,x.id,base(x.id),"","")).join(""):`<div class="dim">—</div>`)+`</div>`;
+ $("#main").querySelectorAll("[data-open]").forEach(e=>e.onclick=()=>{const[a,b2]=e.dataset.open.split("|");openDetail(a,b2);});renderSide();rpDefault();}
+
+// ---------- detail ----------
+let curView='dashboard',curTab='overview',curDetail=null;
+async function openDetail(type,id){const d=await api("/detail",{type,id});curDetail=d;curView='detail';
+ curTab=(type==='file'&&isTextFile(id))?'source':'overview';
+ pushRecent(d.type,id);renderDetail();renderRight();renderSide();window.scrollTo(0,0);}
+function pushRecent(type,id){let r=store.recent.filter(x=>!(x.type===type&&x.id===id));r.unshift({type,id});store.recent=r;}
+function isFav(type,id){return store.fav.some(x=>x.type===type&&x.id===id)}
+function toggleFav(type,id){let f=store.fav;if(isFav(type,id))f=f.filter(x=>!(x.type===type&&x.id===id));else f.unshift({type,id});store.fav=f;renderDetail();renderSide();}
+
+function renderDetail(){const d=curDetail;const id=d.id;
+ const segs=id.split("/");const crumb=segs.map((s,i)=>i<segs.length-1?`<span>${esc(s)}</span>`:`<b>${esc(s)}</b>`).join(" › ");
+ const icon=({prefab:'📦',class:'📜',component:'⚙️',file:'📄'})[d.type]||'📄';
+ let h=`<div class="crumb">${crumb}</div><div class="card">
+  <div class="dhead"><div class="thumb"><span>${icon}</span></div><div style="flex:1">
+   <div class="dtitle"><span class="fav" onclick="toggleFav('${d.type}','${esc(id)}')">${isFav(d.type,id)?'★':'☆'}</span>${esc(base(id))} <span class="tag ${d.type}">${d.type}</span></div>`;
+ if(d.type==='prefab')h+=`<div class="dim" style="margin-top:4px">Class: <b>${esc(d.entity_class||'—')}</b> · ${t("parent")}: ${d.parent_path?`<a data-go="prefab|${esc(d.parent_path)}">${esc(base(d.parent_path))}</a>`:'—'} · ${t("category")}: ${esc(category(id))}</div>`;
+ else if(d.type==='class')h+=`<div class="dim" style="margin-top:4px">${t("parent")}: ${d.inheritance&&d.inheritance[1]?`<a data-go="class|${esc(d.inheritance[1].name)}">${esc(d.inheritance[1].name)}</a>`:'—'}</div>`;
+ h+=`<div class="info">`+infoStrip(d)+`</div></div></div>`;
+ // tabs
+ const tabs=[["overview",t("overview")],];
+ if(d.type==='prefab'){tabs.push(["preview",t("previewTab")],["source",t("sourceFull")],["components",t("components")+cnt(realComps(d))],["scripts",t("scripts")+cnt(d.scripts)],
+  ["resources",t("resources")+cnt(Object.keys(d.resources_grouped||{}))],["hierarchy",t("hierarchy")],["references",t("references")],["notes",t("tabNotes")]);}
+ else{if(d.type==='class'||d.type==='component'||(d.type==='file'&&isTextFile(d.id)))tabs.push(["source",t("sourceFull")]);
+  tabs.push(["hierarchy",t("hierarchy")],["references",t("references")],["notes",t("tabNotes")]);}
+ h+=`<div class="tabs">`+tabs.map(([k,l])=>`<div class="tab ${curTab===k?'on':''}" data-tab="${k}">${l}</div>`).join("")+`</div><div id="tabc"></div></div>`;
+ $("#main").innerHTML=h;
+ $("#main").querySelectorAll("[data-tab]").forEach(e=>e.onclick=()=>{curTab=e.dataset.tab;renderTab();$("#main").querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===curTab));});
+ bindGo($("#main"));renderTab();
+}
+function cnt(a){return a&&a.length?` <span class="n">${a.length}</span>`:""}
+function category(p){const s=p.split("/");return s.length>1?s[1]:s[0]}
+function infoStrip(d){const it=[];it.push([t("path"),`<span class="mono" style="font-size:11px">${esc(d.id)}</span>`]);
+ if(d.size)it.push([t("size"),fmtSize(d.size)]); if(d.addon)it.push([t("addon"),esc(d.addon)]);
+ if(d.references)it.push([t("deps"),d.references.length]); if(d.referenced_by)it.push([t("refs"),d.referenced_by.length]);
+ if(d.guid)it.push([t("guid"),`<span class="mono">{${d.guid}}</span>`]);
+ return it.map(([k,v])=>`<div><div class="k">${k}</div><b>${v}</b></div>`).join("");}
+
+function renderTab(){const d=curDetail,c=$("#tabc");if(!c)return;
+ if(curTab==='overview')c.innerHTML=ovHTML(d);
+ else if(curTab==='source'){loadSource(d,c);return;}
+ else if(curTab==='preview')c.innerHTML=previewHTML(d);
+ else if(curTab==='components')c.innerHTML=componentsHTML(d);
+ else if(curTab==='scripts')c.innerHTML=scriptsHTML(d);
+ else if(curTab==='resources')c.innerHTML=resourcesHTML(d);
+ else if(curTab==='hierarchy')c.innerHTML=hierHTML(d);
+ else if(curTab==='references')c.innerHTML=refsHTML(d);
+ else if(curTab==='notes')c.innerHTML=notesHTML(d);
+ bindGo(c);
+ if(curTab==='preview'){const copy=c.querySelector("#copyPrefabSource");if(copy)copy.onclick=async()=>{await navigator.clipboard.writeText((d.preview&&d.preview.source_excerpt)||"");copy.textContent=lang==='de'?'Kopiert':'Copied';};
+  const ost=c.querySelector("#openSourceTab");if(ost)ost.onclick=()=>{curTab='source';renderDetail();};}
+ if(curTab==='notes'){const ta=c.querySelector("textarea");ta.onchange=()=>store.setNote(d.type+"|"+d.id,ta.value);}
+}
+function ovHTML(d){
+ if(d.type!=='prefab'){ // class/component/file overview
+  let h=`<div class="grid2"><div class="card"><h3>${t("description")}</h3><div class="dim">${esc(descOf(d))}</div></div>${detailsCard(d)}</div>`;
+  h+=hierHTML(d); return h;
+ }
+ let h=`<div class="grid2"><div class="card"><h3>${t("description")}</h3><div class="dim">${esc(descOf(d))}</div></div>${detailsCard(d)}</div>`;
+ h+=`<div class="grid2">${listCard(t("components"),realComps(d).slice(0,12).map(compLink),realComps(d).length)}
+   <div class="card"><h3>${t("classHier")}</h3>${chainHTML(d.class_chain,'class','name')}</div></div>`;
+ h+=scriptsHTML(d);
+ h+=`<div class="card"><h3>${t("refRes")} (${resCount(d)})</h3>${resGrouped(d)}</div>`;
+ return h;
+}
+function previewHTML(d){const p=d.preview||{};
+ if(!p.available)return `<div class="card"><h3>${t("preview")}</h3><div class="dim">${esc(p.reason||"Preview unavailable")}</div></div>`;
+ const comps=(p.components||[]).slice(0,12);
+ const branches=comps.length?comps.map(x=>`<div class="pnode pbranch"><div class="pt">${esc(x)}</div><div class="ps">Component</div></div>`).join(""):
+   `<div class="pnode pbranch"><div class="pt">${lang==='de'?'Keine lokalen Komponenten':'No local components'}</div><div class="ps">${lang==='de'?'von Basis geerbt':'inherited from base'}</div></div>`;
+ const rtypes=Object.entries(p.resource_types||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span>${esc(k)} · ${n}</span>`).join("");
+ const parent=p.parent&&p.parent.path?`<a data-go="prefab|${esc(p.parent.path)}">${esc(base(p.parent.path))}</a>`:(lang==='de'?'Root-Prefab':'Root prefab');
+ return `<div class="card"><h3>${t("structure")}</h3>
+  <div class="pvisual"><div class="pnode root"><div class="pt">${esc(p.root_entity||d.entity_class||base(d.id))}</div><div class="ps">${parent}</div></div><div class="pbranches">${branches}</div></div>
+  <div class="pstats"><div class="pstat"><b>${p.component_count||0}</b><span>${t("components")} (${t("own")})</span></div>
+   <div class="pstat"><b>${p.resource_count||0}</b><span>${t("resources")}</span></div>
+   <div class="pstat"><b>${p.property_count||0}</b><span>Properties</span></div>
+   <div class="pstat"><b>${p.max_depth||0}</b><span>Depth</span></div></div>
+  <div class="rtype">${rtypes}</div></div>
+  <div class="card"><div class="sourcebar"><h3 style="margin:0">${t("source")} · ${p.line_count||0} lines · ${fmtSize(p.file_size||0)}</h3>
+   <button class="btn" id="copyPrefabSource">${lang==='de'?'Kopieren':'Copy'}</button></div>
+   <pre class="code sourcecode">${esc(p.source_excerpt||"")}</pre>
+   ${p.source_truncated?`<div class="dim">${lang==='de'?'Vorschau auf 160 Zeilen begrenzt.':'Preview limited to 160 lines.'}</div>`:''}
+   <div class="dim" style="margin-top:8px">Source: ${esc(p.provenance||"official-vanilla")}</div>
+   <div style="margin-top:8px"><a id="openSourceTab">${t("viewSource")} →</a></div></div>`;
+}
+// ---------- ScriptViewer (read-only, local, personal-reference; like the Workbench Script Editor) ----------
+const _KW=/^(class|extends|override|void|int|float|bool|string|vector|typename|ref|array|map|set|const|static|private|protected|proto|native|new|delete|return|if|else|for|foreach|while|do|switch|case|default|break|continue|super|this|null|true|false|enum|modded|sealed|auto|out|inout|thread|typedef|import|include|volatile|func|bool|void)$/;
+function hlSource(src){
+ const tok=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*")|(\{[0-9A-Fa-f]{16}\})|\b(0x[0-9A-Fa-f]+|\d+\.?\d*)\b|([A-Za-z_]\w*)/g;
+ let out="",last=0,m;
+ while((m=tok.exec(src))){out+=esc(src.slice(last,m.index));last=tok.lastIndex;
+  if(m[1])out+=`<span class="c-com">${esc(m[1])}</span>`;
+  else if(m[2])out+=`<span class="c-str">${esc(m[2])}</span>`;
+  else if(m[3])out+=`<span class="c-guid">${esc(m[3])}</span>`;
+  else if(m[4])out+=`<span class="c-num">${esc(m[4])}</span>`;
+  else{const w=m[5];out+=_KW.test(w)?`<span class="c-kw">${esc(w)}</span>`:(/^[A-Z]/.test(w)&&w.length>2?`<span class="c-type">${esc(w)}</span>`:esc(w));}}
+ out+=esc(src.slice(last));return out;
+}
+function sourceViewHTML(r){
+ const n=r.line_count||((r.text||"").split("\n").length);
+ let gutter="";for(let i=1;i<=n;i++)gutter+=i+"\n";
+ return `<div class="srcnotice">${esc(r.notice||t("copyright"))}</div>
+  <div class="srcmeta"><span class="mono">${esc(r.file)}</span><span>${esc(r.ext)} · ${esc(r.syntax||'')}</span>
+   <span><b>${n}</b> lines</span><span><b>${fmtSize(r.size)}</b></span>${r.guid?`<span class="mono">{${esc(r.guid)}}</span>`:''}
+   <button class="btn" id="srcCopy" style="font-size:11px;padding:2px 8px">${t("bCopy")}</button></div>
+  ${r.truncated?`<div class="dim" style="margin-bottom:6px">⚠ ${lang==='de'?'Gekürzt (Datei zu groß) — vollständig im Workbench Script Editor.':'Truncated (large file) — full text in the Workbench Script Editor.'}</div>`:''}
+  <div class="srcscroll"><div class="srcview"><pre class="gutter">${gutter}</pre><pre class="srccode"><code>${hlSource(r.text||"")}</code></pre></div></div>`;
+}
+async function loadSource(d,c){
+ c.innerHTML=`<div class="card"><h3>${t("sourceFull")}</h3><div class="dim">${t("loadingSrc")}</div></div>`;
+ const q=d.type==='class'?{class:d.id,max_bytes:800000}:{file:d.id,max_bytes:800000};
+ const env=await apiv1("read_source",q);const err=envErr(env);
+ if(err){c.innerHTML=`<div class="card"><h3>${t("sourceFull")}</h3><div class="dim">${err}. ${lang==='de'?'Diese Ressource hat keinen les­baren Vanilla-Quelltext.':'This resource has no readable vanilla source.'}</div></div>`;return;}
+ const r=env.result;c.innerHTML=`<div class="card"><h3>${t("sourceFull")} ${vbadge(env)}</h3>${sourceViewHTML(r)}</div>`;
+ const cp=c.querySelector("#srcCopy");if(cp)cp.onclick=()=>{navigator.clipboard.writeText(r.text||"");cp.textContent="✓ "+t("copied");};
+}
+function isTextFile(id){return /\.(c|conf|et|emat|layout|json|xml)$/i.test(id||"")}
+function descOf(d){const n=base(d.id);
+ if(d.type==='prefab')return `${n} is a ${category(d.id)} prefab (entity class ${d.entity_class||'?'})${d.parent_path?', inheriting '+base(d.parent_path):''}. It has ${realComps(d).length} components (${realComps(d).filter(c=>c.inherited).length} inherited) and is referenced by ${(d.referenced_by||[]).length} other resources.`;
+ if(d.type==='class')return `${n} is a script class${d.inheritance&&d.inheritance[1]?' extending '+d.inheritance[1].name:''}, defined in ${(d.defined_in&&d.defined_in[0])?base(d.defined_in[0].file):'?'}. It has ${(d.subclasses||[]).length} subclasses.`;
+ if(d.type==='component')return `${n} is a component of ${d.count||0} prefabs, ${d.own_count||0} of them name it themselves${d.class_parent?', extending '+d.class_parent:''}.`;
+ return `${n} — ${d.ext||''} resource${d.guid?', GUID {'+d.guid+'}':''}.`;
+}
+function detailsCard(d){const it=[];
+ if(d.type==='prefab'){it.push([t("type"),category(d.id)],[t("baseClass"),d.entity_class||'—'],
+   [t("parent"),d.parent_path?base(d.parent_path):'—'],[t("importance"),impBadge(d.importance)||'—'],
+   [t("complexity"),d.complexity||'—'],[t("mpSafe"),d.multiplayer_safe?t("yes"):t("no")],
+   [t("size"),fmtSize(d.size)],[t("addon"),d.addon||'—']);}
+ else if(d.type==='component'){it.push([t("usedBy"),(d.count||0)+"×"],[t("ownUses"),(d.own_count||0)+"×"],[t("parent"),d.class_parent||'—'],[t("importance"),impBadge(d.importance)||'—'],[t("complexity"),d.complexity||'—']);}
+ else if(d.type==='class'){it.push([t("parent"),(d.inheritance&&d.inheritance[1])?d.inheritance[1].name:'—'],[t("subclasses"),(d.subclasses||[]).length],[t("importance"),impBadge(d.importance)||'—'],[t("complexity"),d.complexity||'—']);}
+ else{it.push([t("type"),d.ext||'file'],[t("size"),fmtSize(d.size)],[t("addon"),d.addon||'—'],[t("refs"),(d.referenced_by||[]).length]);}
+ return `<div class="card"><h3>${t("details")}</h3><div class="kv">${it.map(([k,v])=>`<div class="k">${k}</div><div>${v}</div>`).join("")}</div></div>`;
+}
+function chainHTML(chain,type,field){if(!chain||!chain.length)return `<div class="dim">—</div>`;
+ return `<div class="chain">`+chain.map((x,i)=>`<div class="node" data-go="${type}|${esc(x[field]||x.path)}"><span class="ind">${'  '.repeat(i)}${i?'↳ ':''}</span>${esc(field==='name'?x.name:base(x.path))}${x.class?` <span class="dim">${esc(x.class)}</span>`:''}</div>`).join("")+`</div>`;}
+function hierHTML(d){
+ if(d.type==='prefab')return `<div class="grid2"><div class="card"><h3>${t("hierarchy")} (prefab inheritance)</h3>${chainHTML(d.inheritance,'prefab','path')}</div>
+   <div class="card"><h3>${t("classHier")}</h3>${chainHTML(d.class_chain,'class','name')}</div></div>`+
+   (d.children&&d.children.length?listCard(t("childObj"),d.children.map(p=>link("prefab",p,base(p))),d.children.length):"");
+ if(d.type==='class')return `<div class="grid2"><div class="card"><h3>${t("classHier")}</h3>${chainHTML(d.inheritance,'class','name')}</div>
+   ${listCard(t("subclasses"),(d.subclasses||[]).map(x=>link("class",x,x)),(d.subclasses||[]).length)}</div>`;
+ if(d.type==='component')return listCard(t("usedBy"),(d.used_by||[]).map(p=>`<div>${link("prefab",p.id,base(p.id))}${compMarks(p)}</div>`),d.count);
+ return `<div class="dim card">—</div>`;
+}
+function scriptsHTML(d){const s=d.scripts||[];if(!s.length)return `<div class="card"><h3>${t("scriptOv")}</h3><div class="dim">—</div></div>`;
+ return `<div class="card"><h3>${t("scriptOv")} (${s.length})</h3><table class="ov">`+
+  s.map(x=>`<tr><td><a data-go="class|${esc(x.name)}">${esc(x.name)}</a></td><td class="p">${esc(x.type)}${x.inherited?', '+t("inherited"):''}</td><td class="p mono" style="font-size:11px">${esc(x.file)}</td></tr>`).join("")+`</table></div>`;}
+function resCount(d){return Object.values(d.resources_grouped||{}).reduce((a,g)=>a+g.count,0)}
+function resGrouped(d){const g=d.resources_grouped||{};const RL={".xob":"Models",".emat":"Materials",".edds":"Textures",".wav":"Sounds",".acp":"Audio",".anm":"Animations",".asi":"Animations",".agr":"Anim graphs",".ptc":"Particles",".conf":"Configs",".et":"Prefabs",".ct":"Templates",".layout":"UI"};
+ const keys=Object.keys(g).sort((a,b)=>g[b].count-g[a].count);if(!keys.length)return `<div class="dim">—</div>`;
+ return `<div class="reslist">`+keys.map(k=>`<div data-grp="${esc(k)}"><span>${RL[k]||k.slice(1)}</span><b>${g[k].count}</b></div>`).join("")+
+  `</div><div id="resItems" class="dim" style="margin-top:8px;font-size:12px"></div>`;}
+function resourcesHTML(d){return `<div class="card"><h3>${t("refRes")} (${resCount(d)})</h3>${resGrouped(d)}</div>`;}
+function refsHTML(d){let h="";
+ if(d.type==='prefab'){h+=listCard(t("depends"),(d.references||[]).map(r=>link(r.dst_path.toLowerCase().endsWith(".et")?"prefab":"file",r.dst_path,r.dst_path)),(d.references||[]).length);}
+ h+=listCard(t("refBy"),(d.referenced_by||[]).map(p=>link(p.toLowerCase().endsWith(".et")?"prefab":"file",p,p)),(d.referenced_by||[]).length);
+ return h||`<div class="dim card">—</div>`;}
+function notesHTML(d){const k=d.type+"|"+d.id;return `<div class="card"><h3>${t("tabNotes")}</h3><textarea placeholder="${t("addNote")}">${esc(store.note(k))}</textarea></div>`;}
+// own ones first, then from the nearest parent upwards; the server sorts them
+function realComps(d){return (d.components||[]).filter(c=>!c.child)}
+function compMarks(c){return (c.inherited?` <span class="dim">${t("inherited")}</span>`:'')+(c.disabled?` <span class="pill">${t("disabled")}</span>`:'')+(c.child?` <span class="dim">${t("inChild")}</span>`:'')}
+function compLink(c){return `<div>${link("component",c.name,c.name)}${compMarks(c)}</div>`}
+function componentsHTML(d){const real=realComps(d),inside=(d.components||[]).filter(c=>c.child);
+ const from=[...new Set(real.map(c=>c.declared_in))];
+ return (from.length?from.map(p=>{const list=real.filter(c=>c.declared_in===p);
+   return listCard(p===d.id?t("own"):t("inheritedFrom")+" "+link("prefab",p,base(p)),list.map(c=>`<div>${link("component",c.name,c.name)}${c.disabled?` <span class="pill">${t("disabled")}</span>`:''}</div>`),list.length);}).join(""):listCard(t("components"),[]))+
+  (inside.length?listCard(t("inChild"),inside.map(c=>`<div>${link("component",c.name,c.name)}</div>`),inside.length):'');}
+function listCard(title,links,n){return `<div class="card"><h3>${title}${n!=null?` (${n})`:''}</h3><div class="lst">${links.length?links.join(""):'<span class="dim">—</span>'}</div></div>`}
+function link(type,id,label){return `<a data-go="${type}|${esc(id)}" title="${esc(id)}">${esc(label||id)}</a>`}
+function bindGo(root){root.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{const[type,id]=a.dataset.go.split("|");openDetail(type,id);});
+ root.querySelectorAll("[data-grp]").forEach(e=>e.onclick=()=>{const g=curDetail.resources_grouped[e.dataset.grp];
+  const box=root.querySelector("#resItems");if(box)box.innerHTML=g.items.map(i=>`<div class="mono" style="font-size:11px">${esc(i)}</div>`).join("");});}
+
+// ---------- right panel for detail ----------
+function renderRight(){const d=curDetail;if(!d){rpDefault();return;}
+ let h="";
+ // quick preview
+ const prev=`<div class="thumb" style="width:100%;height:130px;font-size:40px">${({prefab:'📦',class:'📜',component:'⚙️',file:'📄'})[d.type]||'📄'}</div>`;
+ const pp=d.preview||{};
+ const structural=d.type==='prefab'&&pp.available?`<div class="pvisual" style="min-height:130px;padding:12px"><div class="pnode root" style="margin-bottom:12px"><div class="pt">${esc(pp.root_entity||d.entity_class||base(d.id))}</div><div class="ps">.et · ${realComps(d).length} components · ${pp.resource_count||0} resources</div></div><div class="rtype">${Object.entries(pp.resource_types||{}).slice(0,4).map(([k,n])=>`<span>${esc(k)} · ${n}</span>`).join("")}</div></div>`:prev;
+ h+=`<div class="card"><h3>${t("preview")}</h3>${structural}`;
+ if(d.type==='prefab')h+=`<div class="dim" style="margin-top:8px;font-size:12px">${d.primary_model?`${t("model")}: <a data-go="file|${esc(d.primary_model)}" class="mono" style="font-size:11px">${esc(base(d.primary_model))}</a>`:''}</div>`;
+ if(d.type==='prefab'&&pp.available)h+=`<div style="margin-top:8px"><a id="openPreviewTab">${lang==='de'?'Vollständige Vorschau öffnen':'Open full preview'}</a></div>`;
+ h+=`</div>`;
+ // tags
+ const tags=tagsOf(d);if(tags.length)h+=`<div class="card"><h3>${t("tags")}</h3>${tags.map(x=>`<span class="pill">${esc(x)}</span>`).join("")}</div>`;
+ // modding info
+ if(d.type==='prefab'||d.type==='component'||d.type==='class'){
+  h+=`<div class="card"><h3>${t("moddingInfo")}</h3>
+   <div class="mrow"><span>${t("rating")}</span><b>${stars(d.importance)}</b></div>
+   <div class="mrow"><span>${t("usage")}</span><b>${esc(d.importance||'—')}</b></div>
+   <div class="mrow"><span>${t("complexity")}</span><b>${esc(d.complexity||'—')}</b></div>`;
+  if(d.type==='prefab')h+=`<div class="mrow"><span>${t("perf")}</span><b>${perfOf(d)}</b></div><div class="mrow"><span>${t("mpSafe")}</span><b>${d.multiplayer_safe?t("yes"):t("no")}</b></div>`;
+  h+=`</div>`;
+ }
+ // language
+ h+=`<div class="card"><h3>${t("lang")}</h3><div class="mrow"><span>English</span><b>${lang==='en'?'✓':''}</b></div><div class="mrow"><span>Deutsch</span><b>${lang==='de'?'✓':''}</b></div></div>`;
+ // contextual module actions (UI Extension Contract: contextual right-panel cards)
+ const cid=d.id, ctype=(d.type==='class')?'class':'prefab';
+ let acts="";
+ if(d.type==='prefab'||d.type==='file')acts+=`<button class="btn" data-openmod="dependency-resolver">🔗 ${MODULES[0].title[lang]}</button> `;
+ acts+=`<button class="btn" data-openmod="inheritance-explorer">🧬 ${MODULES[1].title[lang]}</button>`;
+ h+=`<div class="card"><h3>${lang==='de'?'Analyse':'Analyze'}</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${acts}</div></div>`;
+ h+=builderCard();
+ $("#rpanel").innerHTML=h;bindGo($("#rpanel"));
+ const openPreview=$("#rpanel").querySelector("#openPreviewTab");if(openPreview)openPreview.onclick=()=>{curTab="preview";renderDetail();};
+ $("#rpanel").querySelectorAll("[data-openmod]").forEach(e=>e.onclick=()=>openModule(e.dataset.openmod,{id:cid,type:ctype}));
+}
+function tagsOf(d){const set=new Set();const p=d.id.toLowerCase();
+ [['weapon','Weapon'],['rifle','Rifle'],['vehicle','Vehicle'],['character','Character'],['building','Building'],['structure','Structure'],['item','Item'],['prop','Prop']].forEach(([k,v])=>{if(p.includes(k))set.add(v);});
+ (base(d.id).match(/(762|556|545|9x|12|50)/g)||[]).forEach(m=>set.add(m.includes('x')?m:m+'mm'));
+ if(d.importance)set.add(d.importance); set.add("Vanilla");
+ return [...set].slice(0,8);
+}
+function perfOf(d){const n=realComps(d).length;return n>=12?'High':n>=6?'Medium':'Low'}
+
+// ---------- builder ----------
+const B_EX=["Bolt-action sniper rifle","12 gauge pump shotgun","Revolver","APC","Helicopter","Warehouse building","Combat helmet","RPG launcher"];
+window.openBuilder=function(){curView='builder';activeCat=null;renderSide();
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🔧 ${t("bTitle")}</h2>
+  <div class="bform"><input id="bWhat" placeholder="${t("bWhat")}"/><input id="bClass" placeholder="${t("bClass")}"/>
+   <button class="btn pri" id="bGo" style="align-self:flex-start;padding:9px 16px">${t("bGen")}</button>
+   <div><span class="dim">${t("bExamples")}:</span><br>${B_EX.map(e=>`<span class="ex" data-ex="${esc(e)}">${esc(e)}</span>`).join("")}</div></div></div><div id="bResult"></div>`;
+ const go=()=>buildPrefab($("#bWhat").value.trim(),$("#bClass").value.trim());
+ $("#bGo").onclick=go;$("#bWhat").addEventListener("keydown",e=>{if(e.key==='Enter')go();});
+ $("#main").querySelectorAll("[data-ex]").forEach(x=>x.onclick=()=>{$("#bWhat").value=x.dataset.ex;go();});
+ rpDefault();
+};
+async function buildPrefab(what,cls){if(!what)return;const q={q:what};if(cls)q.class_name=cls;const r=await api("/build",q);
+ if(r.error){$("#bResult").innerHTML=`<div class="card">${esc(r.error)}</div>`;return;}
+ const conf=Math.round(r.confidence*100);const band=conf>=90?"Nearly identical vanilla":conf>=75?"Strong vanilla similarities":conf>=55?"Combination of vanilla systems":"Mostly inferred — manual work";
+ let h=`<div class="card"><div class="dtitle">${esc(r.suggested_class_name)}</div><div class="crumb">${esc(r.category)} · ${esc(r.base_class)} · ${esc(r.suggested_path)}</div>
+  <div>Confidence: <b>${conf}%</b> — ${band}</div><div class="confbar"><i style="width:${conf}%"></i></div>`;
+ if(r.closest_prefab)h+=`<div class="card"><h3>${t("bClosest")}</h3><a data-go="prefab|${esc(r.closest_prefab)}" class="mono">${esc(r.closest_prefab)}</a> ${impBadge(r.base_importance)} <span class="dim">chain: ${r.inheritance_chain.map(x=>esc(base(x))).join(" ◂ ")}</span></div>`;
+ h+=`<div class="card"><h3>${t("bReq")}</h3>${r.required_components.map(c=>`<div class="row"><span class="tag component">component</span><a data-go="component|${esc(c.name)}">${esc(c.name)}</a>${c.in_base?` <span class="dim">${t("inBase")}</span>`:` <b>${t("toAdd")}</b>`}<span class="dim" style="margin-left:auto">${c.pct}%</span></div>`).join("")}</div>`;
+ if(r.optional_components.length)h+=listCard(t("bOpt"),r.optional_components.map(c=>link("component",c.name,c.name+" ("+c.pct+"%)")),r.optional_components.length);
+ const rk=Object.keys(r.referenced_resources||{});if(rk.length)h+=`<div class="card"><h3>${t("bRes")}</h3>${rk.map(k=>`<div><b class="dim">${esc(k)}:</b> ${r.referenced_resources[k].map(p=>`<span class="mono" style="font-size:11px">${esc(base(p))}</span>`).join(", ")}</div>`).join("")}</div>`;
+ if(r.notes.length)h+=`<div class="card"><h3>${t("bBreak")}</h3>${r.notes.map(n=>`<div class="note ${n.kind}"><b>${n.kind.toUpperCase()}</b> — ${esc(n.text)}</div>`).join("")}</div>`;
+ if((r.candidate_strategies||[]).length)h+=`<div class="card"><h3>Vanilla analog strategy</h3>${r.candidate_strategies.map(s=>
+  `<div class="row"><span class="tag prefab">${esc(s.role)}</span><a data-go="prefab|${esc(s.path)}" class="mono">${esc(s.path)}</a><span class="dim" style="margin-left:auto">score ${s.score}</span></div>`).join("")}</div>`;
+ if((r.contradictions||[]).length)h+=`<div class="card"><h3>Constraint checks</h3>${r.contradictions.map(x=>`<div class="note manual">${esc(x)}</div>`).join("")}</div>`;
+ const bp=r.bone_memory_plan||{};if(bp.available)h+=`<div class="card"><h3>Bone / Memory plan <button class="btn" id="bOpenRig" style="font-size:11px;padding:3px 8px">Open explorer</button></h3>
+  <div class="dim">Observed from ${esc(bp.origin_prefab)} · ${bp.points.length} referenced points/bones</div>
+  <div style="margin-top:7px">${bp.points.slice(0,18).map(p=>`<span class="pill" title="${esc(p.field)} · ${esc(p.context||'')}">${esc(p.name)}</span>`).join(" ")}</div></div>`;
+ h+=`<div class="card"><h3>${t("bNaming")}</h3>${r.folder_structure.map(f=>`<div class="mono" style="font-size:12px">${esc(f)}</div>`).join("")}</div>`;
+ h+=`<div class="card"><h3>${t("bSkel")} <button class="btn" id="bCopy" style="font-size:11px;padding:3px 8px">${t("bCopy")}</button></h3><pre class="code">${esc(r.template_et)}</pre></div>`;
+ $("#bResult").innerHTML=h;bindGo($("#bResult"));
+ $("#bCopy").onclick=()=>{navigator.clipboard.writeText(r.template_et);$("#bCopy").textContent="✓";};
+ const bro=$("#bOpenRig");if(bro)bro.onclick=()=>openModule('bone-memory-explorer',{id:bp.origin_prefab});
+}
+
+// ================= MODULES (UI Extension Contract v1) =================
+// Manifest-registered tools; contract APIs only (/api/v1); no network; work in all themes.
+const MODULES=[
+ {id:'dependency-resolver',title:{en:'Dependency Resolver',de:'Abhängigkeits-Resolver'},icon:'🔗',
+  route:'/tools/dependency-resolver',required_api:['dependencies','get_object'],capabilities:['read','export']},
+ {id:'inheritance-explorer',title:{en:'Inheritance Explorer',de:'Vererbungs-Explorer'},icon:'🧬',
+  route:'/tools/inheritance-explorer',required_api:['inheritance'],capabilities:['read','export']},
+ {id:'component-wizard',title:{en:'Component Wizard',de:'Komponenten-Assistent'},icon:'🧩',
+  route:'/tools/component-wizard',required_api:['component_usage','component_cooccurrence','get_object'],capabilities:['read','export']},
+ {id:'script-builder',title:{en:'Script Builder',de:'Skript-Builder'},icon:'📝',
+  route:'/tools/script-builder',required_api:['get_object','inheritance'],capabilities:['read','export']},
+ {id:'bone-memory-explorer',title:{en:'Bone & Memory Explorer',de:'Bone- & Memory-Explorer'},icon:'BM',
+  route:'/tools/bone-memory-explorer',required_api:['rig_search','rig_hierarchy'],capabilities:['read','export']},
+ {id:'animation-graph-explorer',title:{en:'Animation Graph Explorer',de:'Animationsgraph-Explorer'},icon:'AG',
+  route:'/tools/animation-graph-explorer',required_api:['animation_graph'],capabilities:['read','export']},
+ {id:'project-scaffolder',title:{en:'Mod Project Scaffolder',de:'Mod-Projekt-Scaffolder'},icon:'PS',
+  route:'/tools/project-scaffolder',required_api:['build_prefab_plan'],capabilities:['create','export']},
+ // --- appended (indices 7+); never reorder above (some code references MODULES by position) ---
+ {id:'code-viewer',title:{en:'Code Viewer',de:'Code-Viewer'},icon:'📜',
+  route:'/tools/code-viewer',required_api:['read_source'],capabilities:['read']},
+ {id:'experimental',title:{en:'Experimental',de:'Experimental'},icon:'🧪',
+  route:'/tools/experimental',required_api:['experimental_status','experimental_delta'],capabilities:['read']},
+];
+const apiv1=(op,q)=>fetch("/api/v1/"+op+"?"+new URLSearchParams(q)).then(r=>r.json());
+function envErr(env){return env&&env.error?`${env.error.code}: ${esc(env.error.message||'')}`:null;}
+function vbadge(env){const ok=env&&env.provenance&&env.provenance.observed;return `<span class="pill" style="border-color:${ok?'#7ee0a0':'#ffd86b'};color:${ok?'#7ee0a0':'#ffd86b'}">${ok?'Vanilla (observed)':'Inferred'}</span>`;}
+function downloadJSON(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+
+// shared graph render slot: layered layout by undirected distance from root
+function svgGraph(rootId, nodes, edges, cap=140){
+ if(!nodes.length)return `<div class="dim">—</div>`;
+ const truncated=nodes.length>cap; const N=nodes.slice(0,cap);
+ const idset=new Set(N.map(n=>n.id));
+ const adj={}; N.forEach(n=>adj[n.id]=[]);
+ edges.forEach(e=>{if(idset.has(e.src)&&idset.has(e.dst)){adj[e.src].push(e.dst);adj[e.dst].push(e.src);}});
+ const depth={}; depth[rootId]=0; const q=[rootId];
+ while(q.length){const u=q.shift();(adj[u]||[]).forEach(v=>{if(depth[v]===undefined){depth[v]=depth[u]+1;q.push(v);}});}
+ let md=0; N.forEach(n=>{if(depth[n.id]===undefined)depth[n.id]=1; md=Math.max(md,depth[n.id]);});
+ const cols={}; N.forEach(n=>{(cols[depth[n.id]]=cols[depth[n.id]]||[]).push(n);});
+ const CW=196,RH=32,PADX=12,PADY=16; let maxRows=0; Object.values(cols).forEach(c=>maxRows=Math.max(maxRows,c.length));
+ const W=(md+1)*CW+PADX*2, H=maxRows*RH+PADY*2+10;
+ const pos={}; Object.keys(cols).forEach(d=>{cols[d].forEach((n,i)=>{pos[n.id]={x:PADX+d*CW,y:PADY+i*RH+((maxRows-cols[d].length)*RH)/2};});});
+ let lines="";
+ edges.forEach(e=>{const a=pos[e.src],b=pos[e.dst];if(a&&b){const x1=a.x+150,y1=a.y+11,x2=b.x,y2=b.y+11;
+  lines+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" stroke-width="1"/>`;}});
+ let boxes="";
+ N.forEach(n=>{const pn=pos[n.id];const isRoot=n.id===rootId;const lbl=esc((n.id||'').split('/').pop().slice(0,22));
+  const gk=(n.id||'').toLowerCase().endsWith('.et')?'prefab':(n.file!==undefined?'class':'file');
+  boxes+=`<g class="gnode" data-go="${gk}|${esc(n.id)}" style="cursor:pointer"><rect x="${pn.x}" y="${pn.y}" width="150" height="22" rx="5" fill="var(--panel2)" stroke="${isRoot?'var(--acc)':'var(--line)'}" stroke-width="${isRoot?2:1}"/><text x="${pn.x+8}" y="${pn.y+15}" font-family="Consolas,monospace" font-size="11" fill="var(--fg)">${lbl}</text></g>`;});
+ return `<div style="overflow:auto;border:1px solid var(--line);border-radius:9px;background:var(--code)"><svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${lines}${boxes}</svg></div>`+
+  (truncated?`<div class="dim" style="margin-top:6px">Graph truncated to ${cap} of ${nodes.length} nodes for readability.</div>`:"");
+}
+function bindGraph(root){root.querySelectorAll(".gnode").forEach(g=>g.onclick=()=>{const[t2,i2]=g.dataset.go.split("|");openDetail(t2,i2);});}
+
+let curModule=null,curModuleCtx={};
+function openModule(id,ctx){curView='module';curModule=id;curModuleCtx=ctx||{};activeCat=null;
+ const m=MODULES.find(x=>x.id===id);if(!m)return;renderSide();rpDefault();
+ if(id==='dependency-resolver')renderDepResolver();else if(id==='inheritance-explorer')renderInhExplorer();
+ else if(id==='component-wizard')renderComponentWizard();else if(id==='script-builder')renderScriptBuilder();
+ else if(id==='bone-memory-explorer')renderBoneMemoryExplorer();
+ else if(id==='animation-graph-explorer')renderAnimationGraphExplorer();else if(id==='project-scaffolder')renderProjectScaffolder();
+ else if(id==='code-viewer')renderCodeViewer();else if(id==='experimental')renderExperimental();}
+
+// ----- Dependency Resolver -----
+function renderDepResolver(){const c=curModuleCtx||{};const id=c.id||'Prefabs/Weapons/Core/Rifle_Base.et';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🔗 ${MODULES[0].title[lang]}</h2>
+  <div class="dim" style="margin-bottom:12px">Transitive resource dependency closure — 100% offline, Vanilla-only (Query API v1).</div>
+  <div class="bform"><input id="drId" value="${esc(id)}" placeholder="resource path or {GUID}"/>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <label class="dim">Direction <select id="drDir"><option value="out">depends on (out)</option><option value="in">referenced by (in)</option><option value="both">both</option></select></label>
+    <label class="dim"><input type="checkbox" id="drTrans" checked> transitive</label>
+    <label class="dim">depth <input id="drDepth" type="number" value="4" min="1" max="12" style="width:56px"></label>
+    <button class="btn pri" id="drGo">Resolve</button><button class="btn" id="drExport">Export JSON</button>
+   </div></div></div><div id="drResult"></div>`;
+ const go=async()=>{let idv=$("#drId").value.trim();
+  if(/^\{?[0-9A-Fa-f]{16}\}?$/.test(idv)){const g=await apiv1("resolve_guid",{guid:idv});if(g.result)idv=g.result.path;}
+  const env=await apiv1("dependencies",{id:idv,direction:$("#drDir").value,transitive:$("#drTrans").checked,max_depth:$("#drDepth").value});
+  const err=envErr(env);if(err){$("#drResult").innerHTML=`<div class="card">${err}</div>`;return;}
+  const r=env.result;window._drLast=env;
+  const byType={};r.nodes.forEach(n=>{const e=(n.id.match(/\.[a-z0-9]+$/i)||['?'])[0];(byType[e]=byType[e]||[]).push(n.id);});
+  let h=`<div class="card"><h3>Closure ${vbadge(env)}</h3>
+   <div class="dim">${r.counts.nodes} nodes · ${r.counts.edges} edges · direction ${r.direction} · transitive ${r.transitive}${env.warnings.length?' · '+esc(env.warnings.join('; ')):''}</div>
+   <div style="margin-top:10px">${svgGraph(idv,r.nodes,r.edges)}</div></div>`;
+  h+=`<div class="card"><h3>By resource type</h3>`+Object.keys(byType).sort((a,b)=>byType[b].length-byType[a].length).map(k=>
+   `<details><summary>${esc(k)} <span class="dim">(${byType[k].length})</span></summary><div class="lst" style="margin-top:6px">${byType[k].map(p=>link(p.toLowerCase().endsWith('.et')?'prefab':'file',p,p)).join("")}</div></details>`).join("")+`</div>`;
+  $("#drResult").innerHTML=h;bindGraph($("#drResult"));bindGo($("#drResult"));};
+ $("#drGo").onclick=go;$("#drDir").value=c.direction||'out';
+ $("#drExport").onclick=()=>{if(window._drLast)downloadJSON('dependencies.json',window._drLast);};
+ $("#drId").addEventListener("keydown",e=>{if(e.key==='Enter')go();});go();
+}
+// ----- Inheritance Explorer -----
+async function renderInhExplorer(){const c=curModuleCtx||{};
+ const type=c.type==='class'?'class':'prefab'; const id=c.id||'Prefabs/Weapons/Rifles/SVD/Rifle_SVD_base.et';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🧬 ${MODULES[1].title[lang]}</h2>
+  <div class="dim" style="margin-bottom:12px">Prefab & script-class ancestry and descendants — Query API v1, Vanilla-only.</div>
+  <div class="bform"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+   <label class="dim">Type <select id="ieType"><option value="prefab">prefab</option><option value="class">class</option></select></label>
+   <input id="ieId" value="${esc(id)}" placeholder="prefab path or class name" style="flex:1;min-width:280px"/>
+   <button class="btn pri" id="ieGo">Explore</button><button class="btn" id="ieExport">Export JSON</button>
+  </div></div></div><div id="ieResult"></div>`;
+ $("#ieType").value=type;
+ const go=async()=>{const ty=$("#ieType").value;const idv=$("#ieId").value.trim();
+  const anc=await apiv1("inheritance",{type:ty,id:idv,direction:'ancestors',max_depth:12});
+  const err=envErr(anc);if(err){$("#ieResult").innerHTML=`<div class="card">${err}</div>`;return;}
+  const desc=await apiv1("inheritance",{type:ty,id:idv,direction:'descendants',max_depth:1});
+  window._ieLast={ancestors:anc,descendants:desc};
+  const chain=anc.result.chain||[];
+  const nodes=chain.map(x=>({id:x.id,file:ty==='class'?x.file:undefined}));
+  const edges=[];for(let i=0;i<chain.length-1;i++)edges.push({src:chain[i].id,dst:chain[i+1].id});
+  const kids=(desc.result.nodes||[]);
+  let h=`<div class="card"><h3>Ancestry ${vbadge(anc)}</h3>${anc.warnings.length?`<div class="dim">${esc(anc.warnings.join('; '))}</div>`:''}
+   <div style="margin-top:8px">${svgGraph(idv,nodes,edges)}</div></div>`;
+  h+=listCard((lang==='de'?'Direkte Nachfahren':'Direct descendants'),kids.map(n=>link(ty==='class'?'class':'prefab',n.id,ty==='class'?n.id:base(n.id))),kids.length);
+  $("#ieResult").innerHTML=h;bindGraph($("#ieResult"));bindGo($("#ieResult"));};
+ $("#ieGo").onclick=go;$("#ieExport").onclick=()=>{if(window._ieLast)downloadJSON('inheritance.json',window._ieLast);};
+ $("#ieId").addEventListener("keydown",e=>{if(e.key==='Enter')go();});go();
+}
+
+// ----- Component Wizard -----
+let _wizSet=[];
+function renderComponentWizard(){const c=curModuleCtx||{};
+ if(c.id&&!_wizSet.includes(c.id))_wizSet.push(c.id);
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🧩 ${MODULES[2].title[lang]}</h2>
+  <div class="dim" style="margin-bottom:12px">${lang==='de'?'Komponenten nach Absicht wählen; empfohlene Geschwister aus echter Vanilla-Nutzung.':'Pick components by intent; recommended siblings from real Vanilla usage.'} (Query API v1)</div>
+  <div class="bform"><div style="display:flex;gap:10px;align-items:center">
+   <input id="cwName" value="${esc(c.id||'WeaponComponent')}" placeholder="component name" style="flex:1"/>
+   <button class="btn pri" id="cwGo">${lang==='de'?'Analysieren':'Analyze'}</button></div></div></div>
+  <div id="cwSetBox"></div><div id="cwResult"></div>`;
+ const renderSet=()=>{$("#cwSetBox").innerHTML=_wizSet.length?`<div class="card"><h3>${lang==='de'?'Ausgewähltes Set':'Selected set'} (${_wizSet.length}) <button class="btn" id="cwExport" style="font-size:11px;padding:3px 8px">Export</button> <button class="btn" id="cwClear" style="font-size:11px;padding:3px 8px">Clear</button></h3>
+   ${_wizSet.map(x=>`<div class="row"><span class="tag component">component</span><a data-go="component|${esc(x)}">${esc(x)}</a><span class="dim" style="margin-left:auto;cursor:pointer" data-rm="${esc(x)}">✕</span></div>`).join("")}
+   <details style="margin-top:8px"><summary>${lang==='de'?'Prefab-Skelett':'Prefab skeleton'}</summary><pre class="code">components {
+${_wizSet.map(x=>'  // '+x+'  "{GUID assigned by Workbench}" { }').join("\n")}
+}</pre></details></div>`:"";
+  bindGo($("#cwSetBox"));
+  const ex=$("#cwExport");if(ex)ex.onclick=()=>downloadJSON('component-set.json',{components:_wizSet,source:'vanilla-selection'});
+  const cl=$("#cwClear");if(cl)cl.onclick=()=>{_wizSet=[];renderSet();};
+  $("#cwSetBox").querySelectorAll("[data-rm]").forEach(e=>e.onclick=()=>{_wizSet=_wizSet.filter(x=>x!==e.dataset.rm);renderSet();});};
+ const analyze=async()=>{const name=$("#cwName").value.trim();if(!name)return;
+  const usage=await apiv1("component_usage",{component:name,limit:1});const co=await apiv1("component_cooccurrence",{component:name,limit:15});
+  const eu=envErr(usage);if(eu){$("#cwResult").innerHTML=`<div class="card">${eu}</div>`;return;}
+  const u=usage.result;const sib=(co.result&&co.result.siblings)||[];
+  let h=`<div class="card"><h3>${esc(name)} ${vbadge(usage)} <button class="btn" id="cwAdd" style="font-size:11px;padding:3px 8px">+ ${lang==='de'?'zum Set':'to set'}</button></h3>
+   <div class="kv"><div class="k">${t("usedBy")}</div><div>${u.count}× (${t("ownUses")}: ${u.own_count}×)</div>
+   <div class="k">${t("parent")}</div><div>${u.class_parent?link('class',u.class_parent,u.class_parent):'—'}</div>
+   <div class="k">${t("importance")}</div><div>${impBadge(u.importance)||'—'} ${esc(u.complexity||'')}</div>
+   <div class="k">${lang==='de'?'Definiert in':'Defined in'}</div><div class="mono" style="font-size:11px">${esc(u.class_file||'—')}</div></div></div>`;
+  h+=`<div class="card"><h3>${lang==='de'?'Empfohlene Geschwister (Co-Occurrence)':'Recommended siblings (co-occurrence)'}</h3>
+   ${sib.length?sib.map(s=>`<div class="row"><span class="tag component">component</span><a data-go="component|${esc(s.component)}">${esc(s.component)}</a><span class="dim" style="margin-left:auto">${s.pct}% · ${s.together}×</span><span class="btn" style="margin-left:8px;font-size:11px;padding:2px 7px;cursor:pointer" data-add="${esc(s.component)}">+</span></div>`).join(""):'<span class="dim">—</span>'}</div>`;
+  $("#cwResult").innerHTML=h;bindGo($("#cwResult"));
+  $("#cwAdd").onclick=()=>{if(!_wizSet.includes(name))_wizSet.push(name);renderSet();};
+  $("#cwResult").querySelectorAll("[data-add]").forEach(e=>e.onclick=()=>{const cc=e.dataset.add;if(!_wizSet.includes(cc))_wizSet.push(cc);renderSet();});};
+ $("#cwGo").onclick=analyze;$("#cwName").addEventListener("keydown",e=>{if(e.key==='Enter')analyze();});
+ renderSet();analyze();
+}
+// ----- Script Builder -----
+function renderScriptBuilder(){
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">📝 ${MODULES[3].title[lang]}</h2>
+  <div class="dim" style="margin-bottom:12px">${lang==='de'?'Gerüst aus dokumentierten Vanilla-EnforceScript-Mustern. Du füllst die Logik.':'Scaffold from documented Vanilla EnforceScript patterns. You fill in the logic.'}</div>
+  <div class="bform">
+   <label class="dim">${lang==='de'?'Muster':'Pattern'} <select id="sbPat"><option value="component">ScriptComponent (two-class)</option><option value="modded">modded override</option><option value="config">config class (BaseContainerProps)</option></select></label>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <input id="sbPrefix" value="SCR_" style="width:80px" placeholder="prefix"/>
+    <input id="sbName" value="MyFeature" placeholder="name" style="flex:1;min-width:180px"/>
+   </div>
+   <input id="sbBase" placeholder="modded: vanilla class to extend (e.g. SCR_WeaponComponent)" style="display:none"/>
+   <input id="sbFields" placeholder="attributes: name:type, e.g. m_fSpeed:float, m_bEnabled:bool"/>
+   <div style="display:flex;gap:8px"><button class="btn pri" id="sbGo">${lang==='de'?'Generieren':'Generate'}</button>
+    <button class="btn" id="sbCopy">${lang==='de'?'Kopieren':'Copy'}</button><button class="btn" id="sbExport">Export .c</button></div>
+  </div></div><div id="sbResult"></div>`;
+ const pat=$("#sbPat");pat.onchange=()=>{$("#sbBase").style.display=pat.value==='modded'?'block':'none';};
+ const attrLines=(fields)=>{return (fields||'').split(',').map(f=>f.trim()).filter(Boolean).map(f=>{const[n,ty]=f.split(':').map(s=>(s||'').trim());const T=ty||'float';
+   return `\t[Attribute("0", UIWidgets.Auto, "${n}")]\n\t${T} ${n};`;}).join("\n\n");};
+ let lastCode="",lastFile="";
+ const gen=async()=>{const P=$("#sbPrefix").value.trim();const nm=$("#sbName").value.trim().replace(/[^A-Za-z0-9]/g,'');const cls=P+nm;
+  const attrs=attrLines($("#sbFields").value);let code="",file="",warn="";
+  if(pat.value==='component'){
+   code=`class ${cls}ComponentClass : ScriptComponentClass\n{\n}\n\n`+
+    `class ${cls}Component : ScriptComponent\n{\n`+(attrs?attrs+`\n\n`:``)+
+    `\toverride void OnPostInit(IEntity owner)\n\t{\n\t\tsuper.OnPostInit(owner);\n\t\tSetEventMask(owner, EntityEvent.INIT);\n\t}\n\n`+
+    `\toverride void EOnInit(IEntity owner)\n\t{\n\t\t// TODO: setup after the entity exists\n\t}\n}\n`;
+   file=`scripts/Game/Components/${cls}Component.c`;
+  } else if(pat.value==='config'){
+   code=`[BaseContainerProps(configRoot: true)]\nclass ${cls}Config\n{\n`+(attrs||`\t[Attribute("0", UIWidgets.Auto, "Example value")]\n\tfloat m_fValue;`)+`\n}\n`;
+   file=`scripts/Game/Configs/${cls}Config.c`;
+  } else { // modded
+   const b=$("#sbBase").value.trim();if(!b){$("#sbResult").innerHTML=`<div class="card">${lang==='de'?'Bitte Vanilla-Basisklasse angeben.':'Enter the vanilla base class.'}</div>`;return;}
+   const chk=await apiv1("get_object",{type:'class',id:b});
+   if(chk.error&&chk.error.code==='NOT_FOUND')warn=`⚠ ${lang==='de'?'Klasse nicht im Vanilla-Index gefunden — evtl. Engine-Klasse. Trotzdem generiert.':'Class not found in the Vanilla index — may be an engine class. Generated anyway.'}`;
+   if(chk.warnings&&chk.warnings.length)warn=esc(chk.warnings.join('; '));
+   code=`modded class ${b}\n{\n\toverride void OnPostInit(IEntity owner)\n\t{\n\t\tsuper.OnPostInit(owner);\n\t\t// TODO: your override logic\n\t}\n}\n`;
+   file=`scripts/Game/_mod/${b}.c`;
+  }
+  lastCode=code;lastFile=file;
+  $("#sbResult").innerHTML=`<div class="card"><h3>${esc(file)} <span class="pill" style="border-color:#ffd86b;color:#ffd86b">Inferred scaffold</span></h3>
+   ${warn?`<div class="note inferred">${warn}</div>`:''}<pre class="code">${esc(code)}</pre>
+   <div class="dim" style="margin-top:6px">${lang==='de'?'Muster aus offizieller Vanilla-Doku (siehe 03_DATABASE/06_Scripts, 05_Components). Klassennamen eindeutig halten.':'Pattern from official Vanilla docs (see 03_DATABASE/06_Scripts, 05_Components). Keep class names unique.'}</div></div>`;};
+ $("#sbGo").onclick=gen;
+ $("#sbCopy").onclick=()=>{if(lastCode){navigator.clipboard.writeText(lastCode);$("#sbCopy").textContent="✓";}};
+ $("#sbExport").onclick=()=>{if(lastCode){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastCode],{type:'text/plain'}));a.download=(lastFile.split('/').pop()||'script.c');a.click();}};
+ gen();
+}
+
+// ----- Animation Graph Explorer -----
+function renderAnimationGraphExplorer(){const c=curModuleCtx||{},initial=c.id||'Prefabs/Weapons/Rifles/M16/Rifle_M16A2_base.et';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">AG ${MODULES[5].title[lang]}</h2><div class="dim">Vanilla .et → .agr → .asi → .anm relationships from the offline reference index.</div>
+  <div class="bform" style="margin-top:10px"><input id="agRoot" value="${esc(initial)}"/><div><button class="btn pri" id="agGo">Trace graph</button> <button class="btn" id="agExport">Export JSON</button></div></div></div><div id="agResult"></div>`;
+ const go=async()=>{const root=$("#agRoot").value.trim(),env=await apiv1("animation_graph",{id:root,max_depth:6});const err=envErr(env);if(err){$("#agResult").innerHTML=`<div class="card">${err}</div>`;return;}window._agLast=env;const r=env.result,c=r.counts;
+  let h=`<div class="card"><h3>Animation relationship graph ${vbadge(env)}</h3><div class="info"><div><div class="k">Nodes</div><b>${c.nodes}</b></div><div><div class="k">AGR</div><b>${c.agr}</b></div><div><div class="k">ASI</div><b>${c.asi}</b></div><div><div class="k">ANM</div><b>${c.anm}</b></div></div>${svgGraph(root,r.nodes,r.edges,180)}</div>`;
+  ['animation_graph','animation_instance','animation_clip','prefab'].forEach(k=>{const a=r.nodes.filter(n=>n.kind===k);if(a.length)h+=`<div class="card"><h3>${k} (${a.length})</h3>${a.map(n=>link(n.kind==='prefab'?'prefab':'file',n.id,n.id)).join("")}</div>`;});
+  $("#agResult").innerHTML=h;bindGraph($("#agResult"));bindGo($("#agResult"));};
+ $("#agGo").onclick=go;$("#agExport").onclick=()=>window._agLast&&downloadJSON('animation-graph.json',window._agLast);$("#agRoot").onkeydown=e=>{if(e.key==='Enter')go();};go();
+}
+
+// ----- Mod Project Scaffolder -----
+function renderProjectScaffolder(){
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">PS ${MODULES[6].title[lang]}</h2>
+  <div class="dim">Creates a new, isolated Workbench project in the folder 06_GENERATED_PROJECTS of the database. Vanilla dependency only; existing projects are never overwritten.</div>
+  <div class="bform" style="margin-top:10px"><input id="psName" value="MyEnfusionMod" placeholder="Project name"/>
+   <input id="psPrefix" value="MYMOD_" placeholder="Unique class prefix"/>
+   <textarea id="psIdea" rows="3" placeholder="Describe the starting object">Bolt-action precision rifle with optic support</textarea>
+   <label><input type="checkbox" id="psConfirm"> I understand this creates a new local project folder.</label>
+   <button class="btn pri" id="psGo">Create complete scaffold</button></div></div><div id="psResult"></div>`;
+ $("#psGo").onclick=async()=>{if(!$("#psConfirm").checked){$("#psResult").innerHTML='<div class="card">Confirm local project creation first.</div>';return;}
+  const r=await api("/scaffold",{name:$("#psName").value.trim(),prefix:$("#psPrefix").value.trim(),idea:$("#psIdea").value.trim(),confirm:"CREATE"});
+  if(r.error){$("#psResult").innerHTML=`<div class="card"><span style="color:#ff8a80">${esc(r.error)}</span></div>`;return;}
+  $("#psResult").innerHTML=`<div class="card"><div class="dtitle" style="color:#7ee0a0">Project created</div><div class="mono">${esc(r.path)}</div>
+   <div class="info"><div><div class="k">Project GUID</div><b class="mono">${esc(r.guid)}</b></div><div><div class="k">Files</div><b>${r.files.length}</b></div><div><div class="k">Prefab confidence</div><b>${Math.round(r.plan.confidence*100)}%</b></div></div>
+   <div class="note inferred">Open addon.gproj through the official Workbench launcher, then register/rebuild resources. Placeholder assets and manual mechanics remain explicitly documented.</div></div>
+   <div class="card"><h3>Generated files</h3>${r.files.map(x=>`<div class="mono">${esc(x)}</div>`).join("")}</div>
+   <div class="card"><h3>Vanilla base</h3><a data-go="prefab|${esc(r.plan.closest_prefab)}">${esc(r.plan.closest_prefab)}</a></div>`;bindGo($("#psResult"));};
+}
+
+// ----- Bone & Memory Explorer -----
+function bmViewer(canvas,points,edges,detailBox){
+ const colors={bone:'#5db0ff',memory_point:'#ffcf6b',snap_or_slot:'#7ee0a0',pivot:'#c08bff'};
+ const types=['bone','memory_point','snap_or_slot','pivot'], state={yaw:.55,pitch:-.25,zoom:1,drag:false,x:0,y:0,selected:null};
+ const unique=[];const names=new Set();points.forEach(p=>{const key=p.name+'|'+p.point_type;if(!names.has(key)){names.add(key);unique.push({...p});}});
+ const levels={bone:-1.4,memory_point:0,snap_or_slot:1.4,pivot:2.8};
+ const by={};types.forEach(t=>by[t]=unique.filter(p=>p.point_type===t));
+ types.forEach((t)=>by[t].forEach((p,i,a)=>{const ang=(i/Math.max(1,a.length))*Math.PI*2;
+  const radius=1.8+Math.min(2.2,a.length*.035);p._p=[Math.cos(ang)*radius,levels[t],Math.sin(ang)*radius];}));
+ const resize=()=>{const d=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==w*d||canvas.height!==h*d){canvas.width=w*d;canvas.height=h*d;}return{d,w,h}};
+ const project=(p,w,h)=>{let[x,y,z]=p;let cy=Math.cos(state.yaw),sy=Math.sin(state.yaw);[x,z]=[x*cy-z*sy,x*sy+z*cy];
+  let cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);[y,z]=[y*cp-z*sp,y*sp+z*cp];const sc=Math.min(w,h)*.105*state.zoom/(1+z*.045);
+  return{x:w/2+x*sc,y:h/2-y*sc,z,sc};};
+ const visible=p=>{const cb=document.querySelector(`[data-bmtype="${p.point_type}"]`);return !cb||cb.checked};
+ const draw=()=>{const{d,w,h}=resize(),g=canvas.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.strokeStyle='rgba(120,150,180,.16)';g.lineWidth=1;
+  for(let i=-5;i<=5;i++){const a=project([i,-2.3,-5],w,h),b=project([i,-2.3,5],w,h);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+   const c=project([-5,-2.3,i],w,h),e=project([5,-2.3,i],w,h);g.beginPath();g.moveTo(c.x,c.y);g.lineTo(e.x,e.y);g.stroke();}
+  const map={};unique.forEach(p=>map[p.name]=p);
+  if($("#bmAssoc")?.checked){g.setLineDash([3,5]);g.strokeStyle='rgba(150,170,195,.20)';
+   unique.filter(visible).forEach(p=>{const a=project([0,-2.1,0],w,h),b=project(p._p,w,h);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();});g.setLineDash([]);}
+  g.lineWidth=2;edges.forEach(e=>{const a=map[e.parent_name],b=map[e.child_name];if(a&&b&&visible(a)&&visible(b)){const x=project(a._p,w,h),y=project(b._p,w,h);
+   g.strokeStyle='#ff8a80';g.beginPath();g.moveTo(x.x,x.y);g.lineTo(y.x,y.y);g.stroke();}});
+  const labelBoxes=[];unique.filter(visible).map(p=>({p,q:project(p._p,w,h)})).sort((a,b)=>b.q.z-a.q.z).forEach(o=>{const{p,q}=o,r=p===state.selected?8:5;
+   g.beginPath();g.arc(q.x,q.y,r,0,Math.PI*2);g.fillStyle=colors[p.point_type]||'#fff';g.fill();g.strokeStyle='#586575';g.stroke();
+   if($("#bmLabels")?.checked){g.font='11px Consolas';const tw=g.measureText(p.name).width,box={x:q.x+8,y:q.y-18,w:tw+5,h:14};
+    const collision=labelBoxes.some(b=>!(box.x+box.w<b.x||b.x+b.w<box.x||box.y+box.h<b.y||b.y+b.h<box.y));
+    if(!collision||p===state.selected){labelBoxes.push(box);g.fillStyle='#dfe6ee';g.fillText(p.name,q.x+8,q.y-7);}}});
+  requestAnimationFrame(draw);};
+ const pick=(x,y)=>{const{w,h}=resize();let best=null,dist=14;unique.filter(visible).forEach(p=>{const q=project(p._p,w,h),dd=Math.hypot(q.x-x,q.y-y);if(dd<dist){best=p;dist=dd;}});
+  state.selected=best;detailBox.innerHTML=best?`<b class="mono">${esc(best.name)}</b><br><span style="color:${colors[best.point_type]}">${esc(best.point_type)}</span><br>
+   ${esc(best.field)} · ${esc(best.context||'—')}<br><span class="dim">${esc(best.model||'no direct model')}</span>`:
+   `<span class="dim">Drag: orbit · wheel: zoom · click: inspect</span>`;};
+ canvas.onpointerdown=e=>{state.drag=true;state.x=e.clientX;state.y=e.clientY;canvas.setPointerCapture(e.pointerId);};
+ canvas.onpointermove=e=>{if(!state.drag)return;state.yaw+=(e.clientX-state.x)*.008;state.pitch=Math.max(-1.35,Math.min(1.35,state.pitch+(e.clientY-state.y)*.008));state.x=e.clientX;state.y=e.clientY;};
+ canvas.onpointerup=e=>{if(Math.abs(e.clientX-state.x)<3&&Math.abs(e.clientY-state.y)<3){const r=canvas.getBoundingClientRect();pick(e.clientX-r.left,e.clientY-r.top);}state.drag=false;};
+ canvas.onwheel=e=>{e.preventDefault();state.zoom=Math.max(.35,Math.min(3,state.zoom*(e.deltaY>0?.9:1.1)));};
+ draw();return{reset(){state.yaw=.55;state.pitch=-.25;state.zoom=1;}};
+}
+function renderBoneMemoryExplorer(){const c=curModuleCtx||{};const initial=c.id||'Prefabs/Weapons/Rifles/M16/Rifle_M16A2_base.et';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">BM ${MODULES[4].title[lang]}</h2>
+  <div class="dim">${lang==='de'?'Interaktive 3D-Ansicht der Punkte, die Vanilla-Prefabs nennen. Die räumliche Anordnung ist schematisch.':'Interactive 3D view of the points that vanilla prefabs name. The spatial layout is schematic.'}</div>
+  <div class="bform" style="margin-top:10px"><div style="display:flex;gap:8px"><input id="bmPrefab" value="${esc(initial)}" style="flex:1"/><button class="btn pri" id="bmGo">Load</button></div>
+  <div style="display:flex;gap:8px"><input id="bmQuery" placeholder="muzzle, door, wheel..." style="flex:1"/><select id="bmCat"><option value="">all</option><option>weapon</option><option>vehicle</option><option>building</option></select><button class="btn" id="bmSearch">Search</button><button class="btn" id="bmExport">Export</button></div></div></div><div id="bmResult"></div>`;
+ const rows=rs=>rs.map(p=>`<div class="row"><span class="tag">${esc(p.point_type)}</span><span class="mono">${esc(p.name)}</span><span class="dim" style="margin-left:auto">${esc(p.field)}</span></div>`).join("");
+ const hierarchy=async()=>{const id=$("#bmPrefab").value.trim(),env=await apiv1("rig_hierarchy",{prefab:id});const err=envErr(env);if(err){$("#bmResult").innerHTML=`<div class="card">${err}</div>`;return;}window._bmLast=env;
+  const r=env.result;
+  $("#bmResult").innerHTML=`<div class="grid2"><div class="card"><h3>3D structure visualizer ${vbadge(env)}</h3>
+   <div class="bmtools"><label><input type="checkbox" data-bmtype="bone" checked> <i style="color:#5db0ff">●</i> Bones</label><label><input type="checkbox" data-bmtype="memory_point" checked> <i style="color:#ffcf6b">●</i> Memory</label>
+   <label><input type="checkbox" data-bmtype="snap_or_slot" checked> <i style="color:#7ee0a0">●</i> Slots/Snaps</label><label><input type="checkbox" data-bmtype="pivot" checked> <i style="color:#c08bff">●</i> Pivots</label>
+   <label><input type="checkbox" id="bmLabels" checked> Labels</label><label><input type="checkbox" id="bmAssoc" checked> Associations</label><button class="btn" id="bmReset">Reset view</button></div>
+   <div class="bmstage"><canvas id="bmCanvas"></canvas><div class="bmselected" id="bmSelected"><span class="dim">Drag: orbit · wheel: zoom · click: inspect</span></div>
+   <div class="bmlegend">Red line = explicit ET hierarchy<br>Faint dashed = usage association, not hierarchy</div></div>
+   <div class="note inferred" style="margin-top:9px">${esc(r.hierarchy_policy)} The 3D spacing is a logical learning layout, not a claimed model transform.</div></div>
+   <div><div class="card"><h3>Official Workbench model view</h3>
+   <div class="dim">Actual geometry and transforms: open this prefab/model in Enfusion Workbench Resource Manager. Workbench viewport embedding is not exposed by the official API.</div>
+   <button class="btn" id="bmCopyPath" style="margin-top:8px">Copy resource path</button></div>
+   <div class="card"><h3>Evidence summary</h3><div class="kv"><div class="k">Identifiers</div><div>${r.points.length}</div><div class="k">Explicit edges</div><div>${r.edges.length}</div></div></div></div></div>
+   <div class="card"><h3>All observed identifiers</h3>${rows(r.points)}</div>`;
+  const viewer=bmViewer($("#bmCanvas"),r.points,r.edges,$("#bmSelected"));$("#bmReset").onclick=()=>viewer.reset();$("#bmCopyPath").onclick=()=>navigator.clipboard.writeText(id);};
+ const search=async()=>{const env=await apiv1("rig_search",{query:$("#bmQuery").value.trim(),category:$("#bmCat").value,limit:300});const err=envErr(env);if(err){$("#bmResult").innerHTML=`<div class="card">${err}</div>`;return;}window._bmLast=env;$("#bmResult").innerHTML=`<div class="card"><h3>${env.result.counts.results} Vanilla usages</h3>${rows(env.result.usages)}</div>`;};
+ $("#bmGo").onclick=hierarchy;$("#bmSearch").onclick=search;$("#bmExport").onclick=()=>window._bmLast&&downloadJSON('bone-memory-evidence.json',window._bmLast);
+ $("#bmPrefab").onkeydown=e=>{if(e.key==='Enter')hierarchy();};$("#bmQuery").onkeydown=e=>{if(e.key==='Enter')search();};hierarchy();
+}
+
+// ----- Code Viewer (ScriptViewer tool) -----
+const MOD=id=>MODULES.find(m=>m.id===id)||{title:{en:id,de:id},icon:''};
+function renderCodeViewer(){const c=curModuleCtx||{};const initial=c.id||'SCR_AICombatComponent';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">📜 ${MOD('code-viewer').title[lang]}</h2>
+  <div class="dim" style="margin-bottom:8px">${t('cvDesc')}</div>
+  <div class="srcnotice">${t('copyright')}</div>
+  <div class="bform"><div style="display:flex;gap:8px"><input id="cvIn" value="${esc(initial)}" placeholder="${t('cvInput')}" style="flex:1"/><button class="btn pri" id="cvGo">${t('cvGo')}</button></div>
+   <div class="dim">${t('bExamples')}: ${['SCR_AICombatComponent','SCR_InventoryStorageManagerComponent','scripts/Game/Weapon/SCR_WeaponComponent.c','Prefabs/Weapons/Core/Rifle_Base.et'].map(e=>`<span class="ex" data-ex="${esc(e)}">${esc(e)}</span>`).join(' ')}</div>
+  </div></div><div id="cvResult"></div>`;
+ const go=async()=>{const v=$("#cvIn").value.trim();if(!v)return;
+  const isPath=/[\/\\]/.test(v)||/\.(c|conf|et|emat|layout|json|xml)$/i.test(v);
+  const box=$("#cvResult");box.innerHTML=`<div class="card"><div class="dim">${t('loadingSrc')}</div></div>`;
+  const env=await apiv1("read_source",isPath?{file:v,max_bytes:800000}:{class:v,max_bytes:800000});
+  const err=envErr(env);if(err){box.innerHTML=`<div class="card"><div class="dim">${err}</div></div>`;return;}
+  const r=env.result;box.innerHTML=`<div class="card"><h3>${esc(base(r.file))} ${vbadge(env)}</h3>${sourceViewHTML(r)}</div>`;
+  const cp=box.querySelector("#srcCopy");if(cp)cp.onclick=()=>{navigator.clipboard.writeText(r.text||"");cp.textContent="✓ "+t('copied');};};
+ $("#cvGo").onclick=go;$("#cvIn").addEventListener("keydown",e=>{if(e.key==='Enter')go();});
+ $("#main").querySelectorAll("[data-ex]").forEach(x=>x.onclick=()=>{$("#cvIn").value=x.dataset.ex;go();});
+ go();
+}
+// ----- Experimental tab -----
+async function renderExperimental(){
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🧪 ${t('experimental')}</h2>
+  <div class="note manual" style="border-color:var(--warn)">${t('expDesc')}</div>
+  <div id="expBody"><div class="dim">${t('loadingSrc')}</div></div></div>`;
+ const body=$("#expBody");
+ const st=await apiv1("experimental_status",{});
+ if(st&&st.error){body.innerHTML=expGuideHTML(st.error.message||'');return;}
+ const s=(st&&st.result)||{};
+ if(!s.available){body.innerHTML=`<div class="dim" style="margin-bottom:10px">${t('expNone')}</div>`+expGuideHTML();return;}
+ let h=`<div class="info"><div><div class="k">Experimental build</div><b>${esc(s.experimental_version||'—')}</b></div>
+  <div><div class="k">Indexed</div><b>${esc(s.built_at||'—')}</b></div>
+  <div><div class="k">${t('expNew')} prefabs</div><b>${s.new_prefabs_count||0}</b></div>
+  <div><div class="k">${t('expNew')} classes</div><b>${s.new_classes_count||0}</b></div>
+  <div><div class="k">${t('expNew')} components</div><b>${s.new_components_count||0}</b></div></div>`;
+ body.innerHTML=h+`<div id="expDelta" class="dim" style="margin-top:10px">${t('loadingSrc')}</div>`;
+ const dv=await apiv1("experimental_delta",{limit:400});const de=envErr(dv);
+ const box=$("#expDelta");
+ if(de){box.innerHTML=`<div class="dim">${de}</div>`;return;}
+ const r=(dv&&dv.result)||{};
+ const sect=(title,items,type)=>items&&items.length?`<div class="card"><h3>${title} (${items.length})</h3>${items.map(x=>`<div class="row" ${type?`data-open="${type}|${esc(x)}"`:''}><span class="mono" style="font-size:12px">${esc(base(x))}</span><span class="dim" style="margin-left:auto">${esc(x)}</span></div>`).join("")}</div>`:'';
+ box.outerHTML=`<div>${sect(t('expNew')+' — prefabs',r.new_prefabs,'prefab')}${sect(t('expNew')+' — components',r.new_components,'component')}${sect(t('expNew')+' — classes',r.new_classes,'class')}${sect(t('expChanged')+' — prefabs',r.changed_prefabs,'prefab')}</div>`;
+ bindGo($("#main"));
+}
+function expGuideHTML(msg){return `<div class="card" style="background:var(--panel2)"><h3>${t('expGuide')}</h3>
+  ${msg?`<div class="dim" style="margin-bottom:8px">${esc(msg)}</div>`:''}
+  <div class="dim">${lang==='de'?'Diese DB indiziert nur die stabile Vanilla-Installation. Um Experimental-Inhalte zu vergleichen:':'This DB indexes only the stable vanilla install. To compare experimental content:'}</div>
+  <ol class="dim" style="margin:8px 0 0 18px;line-height:1.7">
+   <li>${lang==='de'?'Installiere den Arma-Reforger-Experimental-Zweig über Steam (Betas → experimental) oder den Experimental-Launcher.':'Install the Arma Reforger Experimental branch via Steam (Betas → experimental) or the Experimental Launcher.'}</li>
+   <li>${lang==='de'?'Setze die Umgebungsvariable':'Set the environment variable'} <span class="mono">ENFUSION_EXPERIMENTAL_ROOT</span> ${lang==='de'?'auf einen Ordner mit den extrahierten Dateien der Experimental-Version (scripts, Prefabs, …).':'to a folder with the extracted files of the Experimental version (scripts, Prefabs, …).'}</li>
+   <li>${lang==='de'?'Führe aus':'Run'} <span class="mono">python 04_TOOLS/build_experimental_index.py</span></li>
+   <li>${lang==='de'?'Lade diesen Tab neu — Neuerungen ggü. Stable erscheinen hier, klar als Experimental markiert.':'Reload this tab — new-vs-stable deltas appear here, clearly flagged as experimental.'}</li>
+  </ol>
+  <div class="note inferred" style="margin-top:10px">${lang==='de'?'Experimental-Inhalte bleiben strikt von der stabilen Vanilla-DB getrennt (eigene experimental_index.db). Nichts wird vermischt.':'Experimental content stays strictly separate from the stable vanilla DB (its own experimental_index.db). Nothing is mixed.'}</div></div>`;}
+// ----- Help & Guide -----
+function renderGuide(){curView='guide';activeCat=null;renderSide();rpDefault();
+ const card=(h3,body)=>`<div class="card"><h3>${h3}</h3>${body}</div>`;
+ const de=lang==='de';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">❔ ${t('help')}</h2>
+   <div class="dim">${de?'Kurzüberblick, wie diese Datenbank aufgebaut ist und wie du sie benutzt. Alles ist 100% offline und nur Vanilla.':'A short overview of how this database is organised and how to use it. Everything is 100% offline and vanilla-only.'}</div></div>
+  <div class="grid2">
+   ${card(de?'Suche & Navigation':'Search & navigation',`<div class="dim">${de?'Oben suchen (Ctrl K) oder links eine Kategorie wählen. Eine 16-stellige Hex-Eingabe wird als GUID aufgelöst. Ergebnisse sind nach Wichtigkeit sortiert.':'Search at the top (Ctrl K) or pick a category on the left. A 16-hex input resolves as a GUID. Results are ranked by importance.'}</div>`)}
+   ${card(de?'Provenienz-Legende':'Provenance legend',`<div class="feat"><span class="pill" style="border-color:#7ee0a0;color:#7ee0a0">Vanilla (observed)</span> ${de?'direkt aus den Spieldateien belegt':'directly evidenced from game files'}</div>
+     <div class="feat"><span class="pill" style="border-color:#ffd86b;color:#ffd86b">Inferred</span> ${de?'Empfehlung/Ableitung aus Vanilla-Mustern — prüfen':'a recommendation derived from vanilla patterns — verify'}</div>
+     <div class="feat"><span class="note manual" style="padding:2px 8px;margin:0">Manual</span> ${de?'muss von dir manuell erledigt werden':'must be done manually by you'}</div>`)}
+   ${card('ScriptViewer',`<div class="dim">${t('copyright')}</div><div class="dim" style="margin-top:6px">${de?'Öffne ein Prefab, eine Klasse oder eine .c/.conf-Datei und wähle den Tab „Vollständiger Quelltext", oder nutze das Werkzeug „Code-Viewer". Read-only, wie der offizielle Workbench Script Editor.':'Open a prefab, class or .c/.conf file and pick the “Full Source” tab, or use the “Code Viewer” tool. Read-only, like the official Workbench Script Editor.'}</div>`)}
+   ${card(de?'Werkzeuge':'Tools',`<div class="dim">${MODULES.filter(m=>m.id!=='experimental').map(m=>`<div class="feat"><span class="ic">${m.icon}</span><b>${esc(m.title[lang])}</b></div>`).join('')}</div>`)}
+   ${card(de?'Prefab Builder':'Prefab Builder',`<div class="dim">${de?'Beschreibe ein Objekt; du bekommst die nächste Vanilla-Basis, eine datenbasierte Komponenten-Signatur, ein kompilierbares .et-Skelett und eine Vanilla/Abgeleitet/Manuell-Aufschlüsselung mit Confidence.':'Describe an object; you get the closest vanilla base, a data-derived component signature, a compile-ready .et skeleton and a vanilla/inferred/manual breakdown with confidence.'}</div>`)}
+   ${card('Experimental 🧪',`<div class="dim">${t('expDesc')}</div>`)}
+   ${card(t('legal'),`<div class="dim">${de?'Diese DB ist lokal, offline und nicht-kommerziell und gibt keine Vanilla-Inhalte weiter. Details im Tab „Recht / Nutzung".':'This DB is local, offline and non-commercial and never redistributes vanilla content. See the “Legal / Terms” tab.'}</div>`)}
+  </div>`;
+}
+// ----- Legal / Terms -----
+async function renderLegal(){curView='legal';activeCat=null;renderSide();rpDefault();
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">⚖️ ${t('legal')}</h2><div class="dim">${t('loadingSrc')}</div></div>`;
+ const env=await apiv1('terms',{});const err=envErr(env);
+ if(err){$("#main").innerHTML=`<div class="card"><h2>⚖️ ${t('legal')}</h2><div class="dim">${err}</div></div>`;return;}
+ const r=env.result;const li=a=>`<ul style="margin:6px 0 0 18px;line-height:1.7">${(a||[]).map(x=>`<li class="dim">${esc(x)}</li>`).join("")}</ul>`;
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 6px">⚖️ ${esc(r.title)}</h2>
+   <div class="note manual" style="border-color:var(--warn)">${esc(r.affiliation_disclaimer)}</div>
+   <div class="dim" style="margin-top:6px">${esc(r.posture)}</div></div>
+  <div class="card"><h3>${t('keyRules')}</h3>${li(r.key_rules)}</div>
+  <div class="grid2">
+   <div class="card"><h3 style="color:var(--acc2)">✅ ${t('allowedH')}</h3>${li(r.allowed)}</div>
+   <div class="card"><h3 style="color:#ff8a80">❌ ${t('prohibitedH')}</h3>${li(r.prohibited)}</div>
+  </div>
+  <div class="card"><h3>${t('sourcesH')}</h3><div class="dim" style="margin-bottom:6px">${lang==='de'?'Maßgeblich sind die Originaldokumente (offline hier nicht klickbar):':'The original documents govern (not clickable offline here):'}</div>
+   ${(r.sources||[]).map(s=>`<div class="mono" style="font-size:11px">${esc(s)}</div>`).join("")}
+   <div class="dim" style="margin-top:8px">${lang==='de'?'Doku im Projekt':'Project docs'}: <span class="mono">${esc(r.see||'')}</span> · ${lang==='de'?'geprüft':'reviewed'} ${esc(r.reviewed||'')}</div></div>`;
+}
+
+// ----- WIP / Status register (extra view) -----
+async function renderWip(){curView='wip';activeCat=null;renderSide();rpDefault();
+ const de=lang==='de';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">🚧 ${t('wip')}</h2><div class="dim">${t('loadingSrc')}</div></div>`;
+ const env=await apiv1('wip',{});const err=envErr(env);
+ if(err){$("#main").innerHTML=`<div class="card"><h2>🚧 ${t('wip')}</h2><div class="dim">${esc(err)}</div></div>`;return;}
+ const r=env.result;
+ const legend=(r.legend||[]).map(x=>`<span class="feat" style="display:inline-flex;margin:0 12px 6px 0"><b>${esc(x.marker)}</b>&nbsp;<span class="dim">${esc(x.meaning)}</span></span>`).join('');
+ const th=a=>a.map(x=>`<th>${esc(x)}</th>`).join('');
+ const regRows=(r.register||[]).map(x=>`<tr><td><b>${esc(x.item)}</b></td><td style="white-space:nowrap">${esc(x.state)}</td><td class="dim">${esc(x.evidence)}</td><td class="mono" style="font-size:11px">${esc(x.doc||x.doc_path||'')}</td></tr>`).join('');
+ const cwRows=(r.content_wip||[]).map(x=>`<tr><td><b>${esc(x.area)}</b></td><td class="dim">${esc(x.engine)}</td><td class="dim">${esc(x.content)}</td><td style="white-space:nowrap">${esc(x.status)}</td></tr>`).join('');
+ const lims=(r.index_limitations||[]).map(x=>`<li class="dim">${esc(x)}</li>`).join('');
+ $("#main").innerHTML=`
+  <style>.wipt{width:100%;border-collapse:collapse;font-size:13px}.wipt th{text-align:left;padding:5px 8px;border-bottom:2px solid var(--border);color:var(--acc2)}.wipt td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:top}</style>
+  <div class="card"><h2 style="margin:0 0 6px">🚧 ${esc(r.title)}</h2>
+   <div class="dim">${esc(r.intro)}</div>
+   <div style="margin-top:10px">${legend}</div></div>
+  <div class="card"><h3>${de?'Register — alle WIP-/unfertigen Punkte':'Register — all WIP / incomplete items'} <span class="dim" style="font-weight:400">(${(r.register||[]).length})</span></h3>
+   <div style="overflow-x:auto"><table class="wipt"><thead><tr>${th([de?'Element':'Item',de?'Status':'State',de?'Nachweis':'Evidence','Doc'])}</tr></thead><tbody>${regRows}</tbody></table></div></div>
+  <div class="card"><h3>${de?'Engine-fähig, aber inhaltsleer':'Engine-supported but content-empty'}</h3>
+   <div style="overflow-x:auto"><table class="wipt"><thead><tr>${th([de?'Bereich':'Area',de?'Engine-Support':'Engine support',de?'Vanilla-Inhalt':'Vanilla content','Status'])}</tr></thead><tbody>${cwRows}</tbody></table></div></div>
+  <div class="card"><h3>${de?'Bekannte Index-/DB-Grenzen':'Known index / DB limitations'}</h3>
+   <ul style="margin:6px 0 0 18px;line-height:1.7">${lims}</ul></div>
+  <div class="card" style="background:var(--panel2)"><div class="dim">${de?'Quelle (Projekt-Doku, offline nicht klickbar)':'Source (project docs, not clickable offline)'}: <span class="mono">${esc(r.see||'')}</span> · ${de?'aktualisiert':'updated'} ${esc(r.updated||'')}</div></div>`;
+}
+
+// ----- Handbook / Docs viewer (extra view, EN/DE, self-contained markdown) -----
+let curDoc=null;
+async function renderDocs(){curView='docs';curDoc=null;activeCat=null;renderSide();rpDefault();
+ const de=lang==='de';
+ $("#main").innerHTML=`<div class="card"><h2 style="margin:0 0 4px">📖 ${t('docs')}</h2><div class="dim">${t('loadingSrc')}</div></div>`;
+ const env=await apiv1('docs',{});const err=envErr(env);
+ if(err){$("#main").innerHTML=`<div class="card"><h2>📖 ${t('docs')}</h2><div class="dim">${esc(err)}</div></div>`;return;}
+ const docs=env.result.docs||[];const groups={};
+ docs.forEach(d=>{const g=d.system||'';(groups[g]=groups[g]||[]).push(d);});
+ const order=Object.keys(groups).sort();
+ let html=`<div class="card"><h2 style="margin:0 0 4px">📖 ${t('docs')}</h2>
+   <div class="dim">${de?`Alle ${docs.length} System-Dokumentationen der DB — durchblätterbar.`:`All ${docs.length} DB system docs — browsable.`}</div></div>`;
+ for(const g of order){
+  const items=groups[g].sort((a,b)=>(b.is_readme?1:0)-(a.is_readme?1:0)||a.title.localeCompare(b.title));
+  html+=`<div class="card"><h3 style="margin:0 0 8px">${esc(g||'General')}</h3><div class="dgrid">`+
+   items.map(d=>`<div class="drow" data-doc="${esc(d.path)}"><span class="ic">${d.is_readme?'📄':'📘'}</span><span class="dt">${esc(d.title)}</span></div>`).join('')+
+   `</div></div>`;
+ }
+ $("#main").innerHTML=`<style>${DOCS_CSS}</style>`+html;
+ $("#main").querySelectorAll('[data-doc]').forEach(e=>e.onclick=()=>openDoc(e.dataset.doc));
+}
+async function openDoc(path){curView='docs';curDoc=path;renderSide();
+ const de=lang==='de';
+ $("#main").innerHTML=`<div class="card"><div class="dim">${t('loadingSrc')}</div></div>`;
+ const env=await apiv1('read_doc',{path});const err=envErr(env);
+ if(err){$("#main").innerHTML=`<div class="card"><div class="dim">${esc(err)}</div></div><div class="card"><button class="btn" onclick="renderDocs()">← ${t('docs')}</button></div>`;return;}
+ const r=env.result;
+ const bar=`<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+   <button class="btn" onclick="renderDocs()">← ${de?'Übersicht':'All docs'}</button>
+   <span class="mono" style="font-size:11px">${esc(r.path)}</span></div>`;
+ $("#main").innerHTML=`<style>${DOCS_CSS}</style>`+bar+`<div class="card"><div class="md-body">${mdToHtml(r.text,path)}</div></div>`;
+ $("#main").querySelectorAll('[data-doc]').forEach(e=>e.onclick=ev=>{ev.preventDefault();openDoc(e.dataset.doc);});
+ try{window.scrollTo(0,0);}catch(_){}
+}
+function resolveDocPath(base,rel){
+ rel=(rel||'').split('#')[0];if(!rel)return '';
+ const bp=base.split('/');bp.pop();
+ rel.split('/').forEach(seg=>{if(seg==='..')bp.pop();else if(seg!=='.'&&seg!=='')bp.push(seg);});
+ return bp.join('/');
+}
+function mdToHtml(md,basePath){
+ const esc2=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const inline=s=>{
+  let parts=[];s=s.replace(/`([^`]+)`/g,(m,c)=>{parts.push('<code>'+esc2(c)+'</code>');return '@@@'+(parts.length-1)+'@@@';});
+  s=esc2(s);
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
+  s=s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,(m,txt,tgt)=>{
+    if(/^https?:/i.test(tgt))return '<span class="lnk" title="'+esc2(tgt)+'">'+txt+'</span>';
+    if(/\.md(#|$)/i.test(tgt)){return '<a href="#" data-doc="'+esc2(resolveDocPath(basePath,tgt))+'">'+txt+'</a>';}
+    return txt;
+  });
+  s=s.replace(/@@@(\d+)@@@/g,(m,n)=>parts[+n]);
+  return s;
+ };
+ const lines=(md||'').replace(/\r/g,'').split('\n');let out=[],i=0;
+ while(i<lines.length){let ln=lines[i];
+  if(/^```/.test(ln)){let buf=[];i++;while(i<lines.length&&!/^```/.test(lines[i])){buf.push(lines[i]);i++;}i++;out.push('<pre><code>'+esc2(buf.join('\n'))+'</code></pre>');continue;}
+  if(/^\s*\|/.test(ln)&&i+1<lines.length&&/^\s*\|?[\s:|-]*-[\s:|-]*$/.test(lines[i+1])){
+   const row=s=>s.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+   const head=row(ln);i+=2;let body=[];
+   while(i<lines.length&&/^\s*\|/.test(lines[i])){body.push(row(lines[i]));i++;}
+   out.push('<table class="mdt"><thead><tr>'+head.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>'+
+     body.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');continue;}
+  let hm=ln.match(/^(#{1,6})\s+(.*)$/);if(hm){out.push('<h'+hm[1].length+'>'+inline(hm[2])+'</h'+hm[1].length+'>');i++;continue;}
+  if(/^(\s*[-*_]){3,}\s*$/.test(ln)){out.push('<hr>');i++;continue;}
+  if(/^\s*>/.test(ln)){let buf=[];while(i<lines.length&&/^\s*>/.test(lines[i])){buf.push(lines[i].replace(/^\s*>\s?/,''));i++;}out.push('<blockquote>'+inline(buf.join(' '))+'</blockquote>');continue;}
+  if(/^\s*[-*+]\s+/.test(ln)){let buf=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i])){buf.push('<li>'+inline(lines[i].replace(/^\s*[-*+]\s+/,''))+'</li>');i++;}out.push('<ul>'+buf.join('')+'</ul>');continue;}
+  if(/^\s*\d+\.\s+/.test(ln)){let buf=[];while(i<lines.length&&/^\s*\d+\.\s+/.test(lines[i])){buf.push('<li>'+inline(lines[i].replace(/^\s*\d+\.\s+/,''))+'</li>');i++;}out.push('<ol>'+buf.join('')+'</ol>');continue;}
+  if(/^\s*$/.test(ln)){i++;continue;}
+  let buf=[ln];i++;while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^(#{1,6}\s|```|\s*[-*+]\s|\s*\d+\.\s|\s*>|\s*\|)/.test(lines[i])){buf.push(lines[i]);i++;}
+  out.push('<p>'+inline(buf.join(' '))+'</p>');
+ }
+ return out.join('\n');
+}
+const DOCS_CSS=`.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}
+.drow{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;cursor:pointer;background:var(--panel2)}
+.drow:hover{border-color:var(--acc2)}.drow .dt{flex:1;font-size:13px}.drow .ic{opacity:.8}
+.badge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;border:1px solid var(--border)}
+.badge.de{color:#7ee081;border-color:#3a6b3c}.badge.en{color:var(--dim);opacity:.75}
+.md-body{line-height:1.65;font-size:14px;max-width:940px}
+.md-body h1{font-size:24px;margin:6px 0 12px}.md-body h2{font-size:20px;margin:22px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.md-body h3{font-size:16px;margin:18px 0 6px;color:var(--acc2)}.md-body h4{font-size:14px;margin:14px 0 4px}
+.md-body p{margin:8px 0}.md-body ul,.md-body ol{margin:8px 0 8px 22px}.md-body li{margin:3px 0}
+.md-body code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:12px}
+.md-body pre{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto}
+.md-body pre code{background:none;padding:0}
+.md-body blockquote{border-left:3px solid var(--acc2);margin:10px 0;padding:4px 12px;color:var(--dim)}
+.md-body a{color:var(--acc2);text-decoration:none}.md-body a:hover{text-decoration:underline}
+.md-body .lnk{color:var(--dim);border-bottom:1px dotted var(--border)}
+.md-body table.mdt{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px;display:block;overflow-x:auto}
+.md-body table.mdt th{text-align:left;padding:6px 9px;border:1px solid var(--border);background:var(--panel2);color:var(--acc2)}
+.md-body table.mdt td{padding:6px 9px;border:1px solid var(--border);vertical-align:top}
+.md-body hr{border:none;border-top:1px solid var(--border);margin:16px 0}`;
+
+// ---------- header wiring ----------
+$("#search").oninput=e=>onSearch(e.target.value.trim());
+$("#builderBtn").onclick=()=>openBuilder();
+$("#updateBtn").onclick=()=>alert(lang==='en'
+ ?"After a game update:\n\n1. Close this app.\n2. In the EnfusionDB folder run: python 04_TOOLS/update_db.py\n\nSETUP.md explains the options."
+ :"Nach einem Spiel-Update:\n\n1. Diese App schließen.\n2. Im EnfusionDB-Ordner ausführen: python 04_TOOLS/update_db.py\n\nDie Optionen stehen in SETUP.md.");
+$("#lang").onclick=()=>{lang=lang==='en'?'de':'en';localStorage.setItem("lang",lang);$("#lang").textContent=lang==='en'?'DE':'EN';
+ if(curView==='detail')renderDetail(),renderRight();else if(curView==='dashboard')showDashboard();
+ else if(curView==='module')openModule(curModule,curModuleCtx);else if(curView==='guide')renderGuide();else if(curView==='docs'){curDoc?openDoc(curDoc):renderDocs();}else if(curView==='wip')renderWip();else if(curView==='legal')renderLegal();renderSide();};
+$("#theme").value=localStorage.getItem("theme")||"";$("#theme").onchange=e=>applyTheme(e.target.value);
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();$("#search").focus();}});
+$("#lang").textContent=lang==='en'?'DE':'EN';
+// init — render the shell immediately so a slow/failed API can never blank the UI
+showDashboard();
+api("/stats",{}).then(s=>{STATS=s;if(curView==='dashboard')showDashboard();}).catch(()=>{});
+</script>
+</body>
+</html>

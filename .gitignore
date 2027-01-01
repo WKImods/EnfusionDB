@@ -1,0 +1,81 @@
+# =============================================================================
+# EnfusionDB .gitignore — TOS-COMPLIANCE CRITICAL
+# =============================================================================
+# This repo ships ONLY original work (tools, docs, app code, the build pipeline).
+# It must NEVER contain Bohemia Interactive's extracted game content or any index
+# derived from it. Those are regenerated locally from each user's own legal copy
+# of Arma Reforger. See README.md / SETUP.md.
+#
+# Before your first push, run:  python 04_TOOLS/verify_repo_clean.py
+# =============================================================================
+
+# --- Extracted vanilla content (BI copyright — NEVER redistribute) -----------
+01_RAW/
+# update_db.py: intermediate folder and replaced databases
+.update/
+old_data_*/
+**/extracted/
+
+# --- Everything derived from the extraction (indices, thumbs, caches) --------
+# 02_INDEX holds ONLY regenerable derived data (DBs, rendered vanilla thumbnails,
+# preview caches). Exclude all of it; keep the folder via .gitkeep.
+02_INDEX/*
+!02_INDEX/.gitkeep
+**/thumbs/
+
+# --- Derived AI inventory + preview/render caches (regenerable) --------------
+03_DATABASE/17_AI/Memory/*.json
+03_DATABASE/17_AI/Memory/*.ps1
+03_DATABASE/17_AI/Memory/*.cmd
+03_DATABASE/17_AI/Memory/_archive/
+**/preview_cache/
+**/render_queue/
+**/*preview_cache*
+**/*.render_queue
+
+# --- Tool output / working project folders (regenerable via the tools) -------
+06_GENERATED_PROJECTS/
+07_CLAUDE_AI_PROJECT/
+00_META/backups/
+
+# --- Build artifacts ---------------------------------------------------------
+05_APP/EnfusionDB.exe
+*.exe
+**/build_tmp/
+**/build/
+*.spec
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- Editors / OS ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# --- Safety net: block common raw vanilla asset types anywhere ----------------
+# (originals only ever live under 01_RAW/, already excluded — this is defence in depth)
+*.pak
+*.edds
+*.xob
+*.anm
+*.agr
+*.asi
+*.ntile
+*.ttile
+*.acp
+*.pso
+# rendered previews / thumbnails of vanilla content (derived — never publish)
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.dds
+*.bmp
+*.gif

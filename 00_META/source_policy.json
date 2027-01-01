@@ -1,0 +1,39 @@
+{
+  "scope": "official-vanilla-only",
+  "policy_version": "1.1",
+  "updated": "2027-01-01",
+  "summary": "Local, personal, non-commercial reference database of official vanilla Arma Reforger / Enfusion content. Never redistributes extracted game files or source. Compliant with Bohemia Interactive's terms.",
+  "rules": {
+    "non_commercial": true,
+    "no_redistribution_of_extracted_content": true,
+    "local_only": true,
+    "no_public_hosting": true,
+    "no_reading_of_archives_or_compiled_files": true,
+    "no_source_text_to_ai_clients_by_default": true,
+    "original_creation_only_for_generated_output": true,
+    "reference_vanilla_by_dependency_not_copy": true,
+    "no_official_affiliation_implied": true
+  },
+  "sanctioned_content_sources": [
+    "Official Enfusion Workbench (Resource Manager / Script Editor) - the intended tool for reading vanilla content",
+    "Bohemia Interactive official sample data released under Arma Public License (APL / APL-SA / APL-ND)",
+    "Publicly published Enfusion Script API documentation"
+  ],
+  "prohibited": [
+    "Redistributing or publicly hosting any extracted vanilla files or source",
+    "Any commercial use of vanilla content, the tools, or generated output",
+    "Reading .pak archives or decoding compiled files of the game",
+    "Bundling vanilla content into a distributable artifact (the app EXE must stay content-free)",
+    "Implying official Bohemia Interactive affiliation"
+  ],
+  "disclaimer": "This project is not affiliated with or authorized by Bohemia Interactive a.s. Arma Reforger, Enfusion and related content are property of Bohemia Interactive a.s.",
+  "sources": [
+    "https://store.steampowered.com/eula/1874910_eula_1",
+    "https://store.steampowered.com/eula/1874880_eula_1",
+    "https://www.bohemia.net/community/game-content-usage-rules",
+    "https://reforger.armaplatform.com/eula",
+    "https://reforger.armaplatform.com/news/eula-faq",
+    "https://www.bohemia.net/community/licenses"
+  ],
+  "see": "00_META/LEGAL/BI_TERMS.md and 00_META/LEGAL/COMPLIANCE.md"
+}

@@ -1,0 +1,53 @@
+<evaluation>
+  <!-- Enfusion Vanilla DB MCP - 12 verified, read-only eval questions, checked against game version 1.9.0.42.
+       Each answer is checkable by string comparison and derived only from official vanilla data.
+       The three numbers change with the game version. -->
+  <qa_pair>
+    <question>Using the Enfusion vanilla database, which single vanilla prefab does the recommended build plan pick as the base to inherit for an "APC"? Give its full virtual path.</question>
+    <answer>Prefabs/Vehicles/Core/Wheeled_APC_Base.et</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>In the vanilla data, resolve the resource GUID 911D6C8DC7BA2D63 to its virtual path.</question>
+    <answer>Prefabs/Weapons/Core/Rifle_Base.et</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Follow the prefab inheritance of Prefabs/Weapons/Rifles/SVD/Rifle_SVD_base.et up to its root base prefab. What is the file name of that root ancestor?</question>
+    <answer>Weapon_Base.et</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many vanilla prefabs have the RplComponent component, own and inherited ones together?</question>
+    <answer>12800</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Prefabs/Weapons/Rifles/M16/Rifle_M16A2.et does not name RplComponent itself. Which prefab does it inherit the component from? Give its full virtual path.</question>
+    <answer>Prefabs/Weapons/Core/Weapon_Base.et</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which component co-occurs most often with RigidBody across vanilla prefabs? Give the exact component class name.</question>
+    <answer>MeshObject</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which vanilla addon contains Prefabs/Weapons/Core/Rifle_Base.et?</question>
+    <answer>ArmaReforger</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Walk the script-class inheritance of SCR_AICombatComponent to its root. What is the name of the root parent class?</question>
+    <answer>GenericComponent</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the entity class of the prefab Prefabs/Vehicles/Core/Wheeled_APC_Base.et?</question>
+    <answer>Vehicle</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Across the whole vanilla dataset, how many prefabs name the RigidBody component themselves, without the ones that inherit it?</question>
+    <answer>4171</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many vanilla prefabs are indexed in total (the prefab count)?</question>
+    <answer>19573</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which source .c file defines the script class SCR_AICombatComponent?</question>
+    <answer>scripts/Game/AI/Components/SCR_AICombatComponent.c</answer>
+  </qa_pair>
+</evaluation>
